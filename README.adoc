@@ -200,7 +200,6 @@ The short version:
 * link:docs/AFFIRMATION.adoc[AFFIRMATION] — the dated, signed honesty snapshot of the repo's true state.
 * link:docs/AUDIT.adoc[AUDIT] — the release audit gate.
 * link:docs/AI_INSTALLATION_GUIDE.adoc[AI installation guide] — for agents instantiating this template.
-* link:.machine_readable/ai/PLACEHOLDERS.adoc[PLACEHOLDERS] — the full placeholder reference.
 
 == Licence
 
