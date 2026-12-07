@@ -159,7 +159,7 @@ predecessors did.
 
 | `experiments/`
 | yes
-| -
+| trope-studio: the 2026-12-02 text round-trip and WebAssembly experiment, the evidence for the GO decision; a declared sub-workspace once rsr-template-repo#537 lands (owner ruling 2026-12-07)
 
 | `launcher.sh`
 | yes
