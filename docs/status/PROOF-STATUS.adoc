@@ -97,7 +97,7 @@ make two independent witnesses (§1.2). No row above is a pass.
 
 == Retired with the template's ABI seam (2026-12-07)
 
-`src/interface/` was removed on 2026-12-07, and with it the three `verification/proofs/idris2/MANIFEST`
+The template's ABI/FFI interface module was removed on 2026-12-07 (declared in the deed's `(variant (paths :removed))`), and with it the three `verification/proofs/idris2/MANIFEST`
 entries that were checked from it (`Abi/Types.idr`, `Abi/Layout.idr`, `Abi/Foreign.idr`). They are
 *retired, not passing*: they never were rows in the Claims table. The census is unchanged: the Claims
 table above holds 0 rows (denominator 0). The remaining template sample proofs under
