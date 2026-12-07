@@ -13,7 +13,7 @@
   :canonical-name "trope-studio-provisioning"
   :repo         "hyperpolymath/trope-studio"
   :archetype    "library"            ; app | library | tool | theory | docs
-  :languages    "idris2 zig"           ; detected; informational
+  :languages    "docs"                 ; detected; informational
   ;; Contract-verb overrides ("" = per-language default, which `just langs` shows)
   :build        ""
   :test         ""

@@ -1137,7 +1137,7 @@
     (paths
       :added ()
       :removed ("archetypes/" "build/docs-seed/" "build/templates/" "rsr-template-repo_chora.deed" ".machine_readable/ai/PLACEHOLDERS.adoc" "src/interface/" "features/")
-      :diverged ("trope-studio_chora.deed" "docs/status/ROADMAP.adoc" "docs/status/PROOF-STATUS.adoc" ".machine_readable/coaptation/receipts/latest.toml" "CLAUDE.md" "docs/architecture/REPOSITORY-MAP.adoc" ".github/workflows/actions.lock" ".github/workflows/release.yml" "README.adoc")))
+      :diverged ("trope-studio_chora.deed" "docs/status/ROADMAP.adoc" "docs/status/PROOF-STATUS.adoc" "docs/status/PROOF-NEEDS.adoc" ".machine_readable/coaptation/receipts/latest.toml" ".clinerules" ".github/copilot-instructions.md" ".github/pull_request_template.md" ".github/workflows/e2e.yml.template" ".machine_readable/configs/eclexiaiser.toml" ".machine_readable/contractiles/Justfile" "Justfile" "mise.lock" "mise.toml" "verification/proofs/idris2/MANIFEST" ".machine_readable/descriptiles/provisioning_praxis.deed" "CLAUDE.md" "docs/architecture/REPOSITORY-MAP.adoc" ".github/workflows/actions.lock" ".github/workflows/release.yml" "README.adoc")))
   ; provenance — what this repo was minted FROM. Written once, at mint,
   ; by build/just/repo-init.just. Tools that want "what is this repo" read
   ; the rest of the deed; tools that want "where did it come from" read this.
