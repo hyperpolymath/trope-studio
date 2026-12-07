@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+# SPDX-License-Identifier: MPL-2.0
+# Experiment shim: exposes the UNMODIFIED tropecheck-rs library through a tiny C ABI for wasm.
+# No change to src/rust. Own workspace so it never alters the repo's build.
+[package]
+name = "tropecheck-wasm-shim"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# The checker core, unmodified, at the trope-checker commit the experiment ran against.
+tropecheck-rs = { git = "https://github.com/hyperpolymath/trope-checker", rev = "0dceab68459d46b2cda22137c261023223c30e9a" }
+
+[profile.release]
+opt-level = 3        # same as src/rust/Cargo.toml; LTO etc. are varied by env in build-wasm.sh
+
+[workspace]

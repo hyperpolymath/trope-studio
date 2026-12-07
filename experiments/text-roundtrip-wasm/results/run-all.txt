@@ -1,0 +1,97 @@
+
+== positive round trip (per fixture) ==
+fixture | parse+validate | IR equal | text fixpoint | mock | native | wasm(all builds==native) | witness==cases.json | mock==native(verdict+witness+coord) | native(orig)==native(RT IR)
+duck-preserve.ir.json | ok | true | true | p-sufficient | p-sufficient | true | true | true | true
+duck-collapse.ir.json | ok | true | true | p-insufficient e_collapse/fate.quality | p-insufficient witness=e_collapse coord=fate.quality | true | true | true | true
+badge-project.ir.json | ok | true | true | p-sufficient | p-sufficient | true | true | true | true
+project-needs-bearer.ir.json | ok | true | true | p-insufficient e_project/bond | p-insufficient witness=e_project coord=bond | true | true | true | true
+letter-attenuate.ir.json | ok | true | true | p-insufficient e_attenuate/fate.quality | p-insufficient witness=e_attenuate coord=fate.quality | true | true | true | true
+interview-detach.ir.json | ok | true | true | p-insufficient e_detach/bond | p-insufficient witness=e_detach coord=bond | true | true | true | true
+weather-fuse.ir.json | ok | true | true | p-sufficient | p-sufficient | true | true | true | true
+fuse-needs-single.ir.json | ok | true | true | p-insufficient e_fuse/merge | p-insufficient witness=e_fuse coord=merge | true | true | true | true
+compose-attenuate-twice.ir.json | ok | true | true | p-sufficient | p-sufficient | true | true | true | true
+compose-attenuate-then-collapse.ir.json | ok | true | true | p-insufficient e_collapse/fate.quality | p-insufficient witness=e_collapse coord=fate.quality | true | true | true | true
+atten-zero-normalizes.ir.json | ok | true | true | p-insufficient e_attenuate/fate.record | p-insufficient witness=e_attenuate coord=fate.record | true | true | true | true
+atten-zero-present-twin.ir.json | ok | true | true | p-insufficient e_attenuate/fate.record | p-insufficient witness=e_attenuate coord=fate.record | true | true | true | true
+atten-zero-normalizes-v0.1.ir.json | ok | true | true | p-insufficient e_attenuate/fate.record | p-insufficient witness=e_attenuate coord=fate.record | true | true | true | true
+witness-permutation-a.ir.json | ok | true | true | p-insufficient e_alpha/fate.quality | p-insufficient witness=e_alpha coord=fate.quality | true | true | true | true
+witness-permutation-b.ir.json | ok | true | true | p-insufficient e_alpha/fate.quality | p-insufficient witness=e_alpha coord=fate.quality | true | true | true | true
+positive all ok: true  wasm builds equal native: {"unknown-unknown-o3":true,"unknown-unknown-oz-lto":true,"wasip1-o3-strip":true,"unknown-unknown-oz":true,"unknown-unknown-oz-strip":true,"wasip1-oz-strip":true,"wasip1-o3-lto":true,"wasip1-oz-lto":true,"wasip1-o3":true,"unknown-unknown-o3-lto":true,"unknown-unknown-o3-strip":true,"wasip1-oz":true}
+
+== negative round trip ==
+graph-invalid/cycle-self-loop.json | refused by validator | The edges form a cycle in the producer graph. A Trope IR is a DAG.
+    rust: edges/e_preserve: cycle in the producer graph  (rc=2) | same problem named: true
+graph-invalid/cycle-two-edge.json | refused by validator | The edges form a cycle in the producer graph. A Trope IR is a DAG.
+    rust: edges/e_preserve: cycle in the producer graph  (rc=2) | same problem named: true
+graph-invalid/dangling-edge-input.json | refused by validator | edges/e_preserve/inputs: undeclared node "ghost".
+    rust: edges/e_preserve/inputs: undeclared node "ghost"  (rc=2) | same problem named: true
+graph-invalid/dangling-edge-output.json | refused by validator | edges/e_preserve/output: undeclared node "ghost".
+    rust: edges/e_preserve/output: undeclared node "ghost"  (rc=2) | same problem named: true
+graph-invalid/dangling-use-output.json | refused by validator | use_model/output: undeclared node "ghost".
+    rust: use_model/output: undeclared node "ghost"  (rc=2) | same problem named: true
+graph-invalid/duplicate-edge-id.json | refused by validator | edges/e_att1: duplicate edge id.
+    rust: edges/e_att1: duplicate edge id  (rc=2) | same problem named: true
+graph-invalid/duplicate-node-id.json | refused by validator | nodes/duck: duplicate node id. Two nodes are named "duck".
+    rust: nodes/duck: duplicate node id  (rc=2) | same problem named: true
+graph-invalid/duplicate-producer.json | refused by validator | edges/e_preserve_again/output: node "rec" is already produced by another edge.
+    rust: edges/e_preserve_again/output: node "rec" already produced by edge "e_preserve"  (rc=2) | same problem named: true
+schema-invalid/bearer-absent-intact.json | refused by validator | edges/e/grade/bond: the bearer is dropped, so the bond cannot be Intact (incoherent, HC-4).
+    rust: edges/e/grade/bond: incoherent with the bearer's fate (HC-4)  (rc=2) | same problem named: true
+schema-invalid/bearer-present-severed.json | refused by validator | edges/e/grade/bond: the bearer is present, so the bond must be Intact, not Severed (incoherent, HC-4).
+    rust: edges/e/grade/bond: incoherent with the bearer's fate (HC-4)  (rc=2) | same problem named: true
+schema-invalid/bond-misbound.json | refused by parser | line 8: Misbound is a deceptive grade. It cannot be written in the prevent profile (deceptive bond value).
+    rust: edges/e/grade/bond: deceptive Misbound is not writable (prevent profile)  (rc=2) | same problem named: true
+schema-invalid/fate-falsified.json | refused by parser | line 7: Falsified is a deceptive grade. It cannot be written in the prevent profile (deceptive fate value).
+    rust: edges/e/grade/fate/quality: deceptive Falsified is not writable (prevent profile)  (rc=2) | same problem named: true
+schema-invalid/floatingquality-has-bearer.json | refused by validator | nodes/n0/present: FloatingQuality may not list a bearer.
+    rust: nodes/n0/present: FloatingQuality may not list a bearer  (rc=2) | same problem named: true
+schema-invalid/merge-conflated.json | refused by parser | line 9: Conflated is a deceptive grade. It cannot be written in the prevent profile (deceptive merge value).
+    rust: edges/e/grade/merge: deceptive Conflated is not writable (untagged merge)  (rc=2) | same problem named: true
+schema-invalid/predicated-on-bearer.json | refused by parser | line 7: Only the quality can be Predicated (Predicated is well-formed only on the quality field).
+    rust: edges/e/grade/fate/bearer: Predicated is well-formed only on the quality field  (rc=2) | same problem named: true
+schema-invalid/untagged-fuse.json | refused by parser | line 9: Fused requires a provenance tag (untagged merge), for example Fused("average-of-12-stations").
+    rust: edges/e/grade/merge: Fused requires a provenance tag (untagged merge)  (rc=2) | same problem named: true
+schema-invalid/version-unsupported.json | refused by parser | line 1: version: unsupported "0.3" (accepted: 0.1, 0.2)
+    rust: version: unsupported "0.3" (accepted: 0.1, 0.2)  (rc=2) | same problem named: true
+negative all ok: true
+
+== wasm sizes ==
+unknown-unknown-o3                   103221 raw    35631 gzip
+unknown-unknown-oz-lto                65640 raw    26257 gzip
+wasip1-o3-strip                      103434 raw    38603 gzip
+unknown-unknown-oz                   145874 raw    38034 gzip
+unknown-unknown-oz-strip              80334 raw    28937 gzip
+wasip1-oz-strip                       99388 raw    35624 gzip
+wasip1-o3-lto                         89880 raw    34908 gzip
+wasip1-oz-lto                         78803 raw    30911 gzip
+wasip1-o3                            127523 raw    43888 gzip
+unknown-unknown-o3-lto                86558 raw    31806 gzip
+unknown-unknown-o3-strip              84369 raw    31739 gzip
+wasip1-oz                            169927 raw    46169 gzip
+opt:unknown-unknown-o3-strip+wasm-opt-Oz    75191 raw    31086 gzip
+opt:unknown-unknown-oz-lto+wasm-opt-Oz    57921 raw    25211 gzip
+opt:unknown-unknown-oz-strip+wasm-opt-Oz    67438 raw    28911 gzip
+opt:unknown-unknown-o3-lto+wasm-opt-Oz    74937 raw    30730 gzip
+opt:unknown-unknown-o3-strip+wasm-opt-Oz equals native on 15 fixtures: true
+opt:unknown-unknown-oz-lto+wasm-opt-Oz equals native on 15 fixtures: true
+opt:unknown-unknown-oz-strip+wasm-opt-Oz equals native on 15 fixtures: true
+opt:unknown-unknown-o3-lto+wasm-opt-Oz equals native on 15 fixtures: true
+
+== median check time per fixture, 100 runs, µs (bun 1.4.4) ==
+fixture                                              unknown-unknown-o3  unknown-unknown-oz-strip    unknown-unknown-o3-lto    js-mock(µs)
+duck-preserve.ir.json                                              29.1                      36.8                      35.8    9.2
+duck-collapse.ir.json                                              20.5                      26.8                      19.2    11.0
+badge-project.ir.json                                              15.5                      15.6                      12.9    4.7
+project-needs-bearer.ir.json                                       12.3                      16.5                      12.3    5.4
+letter-attenuate.ir.json                                           19.9                      25.2                      24.4    9.6
+interview-detach.ir.json                                           12.8                      22.3                      14.5    4.7
+weather-fuse.ir.json                                               13.2                      17.4                      14.1    6.5
+fuse-needs-single.ir.json                                          20.5                      26.3                      14.1    6.7
+compose-attenuate-twice.ir.json                                    25.1                      24.2                      29.9    6.8
+compose-attenuate-then-collapse.ir.json                            19.3                      27.5                      18.9    8.6
+atten-zero-normalizes.ir.json                                      24.2                      29.3                      17.4    7.1
+atten-zero-present-twin.ir.json                                    14.4                      20.2                      16.3    5.2
+atten-zero-normalizes-v0.1.ir.json                                 23.2                      28.3                      18.9    5.5
+witness-permutation-a.ir.json                                      43.6                      59.4                      38.4    16.7
+witness-permutation-b.ir.json                                      27.8                      40.3                      32.7    17.2
+compile+instantiate unknown-unknown-o3 (sync, median of 100): 2.66 ms

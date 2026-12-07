@@ -1,0 +1,17 @@
+== A. schema (ajv 2020) on every committed fixture and every round-tripped IR ==
+fixtures schema-valid: 15/15; round-tripped IR schema-valid: 15/15
+negatives: 17/17 get the schema verdict the directory name promises (schema-invalid -> invalid, graph-invalid -> schema-VALID)
+
+== B. synthetic edge cases: schema | rust | text front end (serialize->parse->validate) | IR equal after round trip ==
+empty-floor              | schema: INVALID /use_model/floor must NOT have fewer than 1 properties | rust: p-sufficient (rc 0)                                          | front end: accepts | IR equal: true
+empty-predicate          | schema: INVALID /edges/0/grade/fate/quality must NOT have additional propertie | rust: p-sufficient (rc 0)                                          | front end: parser REFUSES: Predicated needs a predicate, for example Predicated("under-18"). | IR equal: -
+fuse-1-input             | schema: INVALID /edges/0/inputs must NOT have fewer than 2 items | rust: p-insufficient witness=e coord=merge (rc 1)                  | front end: validator REFUSES: edges/e/inputs: fuse takes 2 inputs, and e has 1. | IR equal: -
+fuse-3-input             | schema: INVALID /edges/0/inputs must NOT have more than 2 items | rust: validation-fault edges/e: cycle in the producer graph (rc 2) | front end: validator REFUSES: edges/e/inputs: fuse takes 2 inputs, and e has 3. | IR equal: -
+label-codomain           | schema: valid                                          | rust: p-sufficient (rc 0)                                          | front end: accepts | IR equal: false
+no-floor-key             | schema: INVALID /use_model must have required property 'floor' | rust: validation-fault use_model: missing floor (rc 2)             | front end: accepts | IR equal: true
+node-extra-key-in-ir     | schema: INVALID /nodes/0 must NOT have additional properties | rust: p-sufficient (rc 0)                                          | front end: accepts | IR equal: false
+odd-ids                  | schema: valid                                          | rust: p-sufficient (rc 0)                                          | front end: parser REFUSES: This line is not a statement. A statement starts with trope, node, edge or use. | IR equal: -
+pred-floor-bearer        | schema: INVALID /use_model/floor/fate/bearer must NOT have additional properti | rust: validation-fault use_model/floor/fate/bearer: Predicated is well-forme | front end: parser REFUSES: Only the quality can be Predicated. | IR equal: -
+present-absent-vs-empty  | schema: valid                                          | rust: p-sufficient (rc 0)                                          | front end: accepts | IR equal: false
+preserve-2-input         | schema: INVALID /edges/0/inputs must NOT have more than 1 items | rust: p-sufficient (rc 0)                                          | front end: validator REFUSES: edges/e/inputs: preserve takes 1 input, and e has 2. | IR equal: -
+zero-input               | schema: INVALID /edges/0/inputs must NOT have fewer than 1 items | rust: p-sufficient (rc 0)                                          | front end: validator REFUSES: edges/e/inputs: preserve takes 1 input, and e has 0. | IR equal: -
