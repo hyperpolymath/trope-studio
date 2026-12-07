@@ -54,7 +54,7 @@ name into the child's, which once made this line credit the child.)
 | ABI-2 | Memory layout correctness (`HasSize`, `HasAlignment`) | Retired: the ABI/FFI seam (`src/interface/`) was removed by #4, declared in `(variant (paths :removed))`; nothing proven | `verification/proofs/idris2/ABI/Layout.idr`
 | ABI-3 | Platform type size proofs (per platform) | Retired: the ABI/FFI seam (`src/interface/`) was removed by #4, declared in `(variant (paths :removed))`; nothing proven | `verification/proofs/idris2/ABI/Platform.idr`
 | ABI-4 | FFI function return type proofs | Retired: the ABI/FFI seam (`src/interface/`) was removed by #4, declared in `(variant (paths :removed))`; nothing proven | `verification/proofs/idris2/ABI/Foreign.idr`
-| ABI-5 | C ABI compliance (`CABICompliant`, `FieldsAligned`) | Needed | `verification/proofs/idris2/ABI/Compliance.idr`
+| ABI-5 | C ABI compliance (`CABICompliant`, `FieldsAligned`) | Needed. Applies to the WebAssembly shim's `unsafe extern "C"` functions (`alloc`, `dealloc`, `check_json`, `result_ptr` in `experiments/text-roundtrip-wasm/wasm-shim/src/lib.rs`, with `# Safety` contracts since #3), not to the removed template `src/interface`. Plan per PROOF-POLICY: ABI properties in Idris2; Kani for the `unsafe`/FFI seam alongside Creusot (Pearlite contracts) and Verus. All not yet run; nothing proven | `verification/proofs/idris2/ABI/Compliance.idr`
 |===
 
 === Typing Proofs (Prover Varies) — only if this repo has a typed public surface
