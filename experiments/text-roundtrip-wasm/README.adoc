@@ -23,7 +23,7 @@ is a front end that lowers to Trope IR JSON; nothing here changes trope-checker.
 | `edge-cases.js` | JSON-schema cross-check with ajv (part A) and synthetic edge cases (part B, see "Reproduced here").
 | `build-wasm.sh` | Builds `wasm-shim` for `wasm32-unknown-unknown` and `wasm32-wasip1` in six profiles each, into `out/wasm/`.
 | `wasm-shim/` | A C-ABI shim (`alloc`, `dealloc`, `check_json`, `result_ptr`) over the *unmodified* `tropecheck-rs` library, pinned by git to trope-checker `0dceab6`. Output is byte-identical to the CLI's stdout.
-| `results/*.log` | The logs of the original run, 2026-12-02.
+| `results/*.txt` | The transcripts of the original run, 2026-12-02, unchanged (kept as `.txt` because the repository ignores `*.log`).
 |===
 
 == How to run
