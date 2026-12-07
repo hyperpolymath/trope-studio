@@ -96,8 +96,8 @@ import? "build/just/assess.just"
 # BUILD & COMPILE
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# Build the project with every detected language's toolchain (here: pack/idris2 for
-# the ABI, then `zig build` in src/interface/ffi). Replace the delegation with a
+# Build the project with every detected language's toolchain (none here yet: docs only; was pack/idris2 for
+# the ABI seam, since removed). Replace the delegation with a
 # body of your own when the project needs a different build.
 build: provision::build
 
@@ -107,7 +107,6 @@ build-release *args:
     # Examples:
     #   cargo build --release {{args}}
     #   MIX_ENV=prod mix compile {{args}}
-    #   zig build -Doptimize=ReleaseFast {{args}}
     @echo "FAIL: 'just build-release' is not wired yet — nothing was built. Edit the 'build-release' recipe." >&2; exit 1
 
 # Build and watch for changes (requires entr or similar)
@@ -138,8 +137,7 @@ clean-all: clean
 # TEST & QUALITY
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# Run every detected language's tests: `zig build test` covers src/interface/ffi
-# (unit tests in src/main.zig, test/integration_test.zig). It compiles only after
+# Run every detected language's tests (none here yet: docs only). It compiles only after
 # `just repo-init` has filled the template tokens, so an un-initialised template
 # fails here loudly instead of reporting a pass over nothing.
 test: provision::test
@@ -291,8 +289,8 @@ fmt: provision::fmt
 # Check formatting without changes
 fmt-check: provision::fmt-check
 
-# Run linter (`zig fmt --check` on src/interface/ffi; like `test`, it parses the
-# FFI sources only after `just repo-init` has filled the template tokens)
+# Run linter (like `test`, it prints N/A when no language is detected;
+# `quality` fails on N/A by design)
 lint: provision::lint
 
 # ═══════════════════════════════════════════════════════════════════════════════

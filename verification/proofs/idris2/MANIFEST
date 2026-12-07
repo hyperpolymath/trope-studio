@@ -13,9 +13,4 @@ verification/proofs/idris2|ABI/Platform.idr|gated| promoted 2026-11-17 (idris2 0
 verification/proofs/idris2|ABI/Pointers.idr|gated| promoted 2026-11-17 (idris2 0.8.0): nonNull stays erased; safePtrNeverNull reruns the decidable test and refutes the other branch with the erased witness; handlePtrEq via uniqueness of So proofs
 verification/proofs/idris2|ABI/Compliance.idr|gated| promoted 2026-11-17 (idris2 0.8.0): sizeAligned uses ABI.Layout.Aligned (non-zero struct alignment is now part of the claim)
 #
-# The repository's own ABI seam (src/interface/Abi/), checked from its source
-# root so module names match paths. Every repo minted from this template
-# inherits these entries; restate the obligations in PROOF-STATUS.adoc.
-src/interface|Abi/Types.idr|gated| Result code table: fromCodeResultCode (round trip), resultCodeInjective; non-null Handle
-src/interface|Abi/Layout.idr|gated| example struct only; no struct crosses this seam by value (Handle is opaque)
-src/interface|Abi/Foreign.idr|gated| Aspect 3 compares each %foreign name with the export fn text of main.zig (source text, not a built library)
+# (The repository's own ABI seam, src/interface/Abi/, was removed on 2026-12-07; its three entries retired with it.)

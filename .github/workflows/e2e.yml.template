@@ -37,14 +37,12 @@ on:
     branches: [main, master, develop]
     paths:
       - 'src/**'
-      - 'src/interface/ffi/**'
       - 'tests/**'
       - '.github/workflows/e2e.yml'
   pull_request:
     branches: [main, master]
     paths:
       - 'src/**'
-      - 'src/interface/ffi/**'
       - 'tests/**'
   workflow_dispatch:
 permissions: read-all
@@ -94,10 +92,6 @@ jobs:
 #   timeout-minutes: 15
 #   steps:
 #     - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
-#     - uses: goto-bus-stop/setup-zig@abea47f85e598557f500fa1fd2ab7464fcb39406  # v2.2.1
-#       with:
-#         version: 0.15.1
-#     - run: cd ffi/zig && zig build test
 #     - run: bash tests/e2e.sh
 
 ## === ELIXIR E2E ===
@@ -200,10 +194,6 @@ jobs:
 #   timeout-minutes: 15
 #   steps:
 #     - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
-#     - uses: goto-bus-stop/setup-zig@abea47f85e598557f500fa1fd2ab7464fcb39406  # v2.2.1
-#       with:
-#         version: 0.15.1
-#     - run: cd ffi/zig && zig build bench
 
 # ─── Readiness (CRG) ──────────────────────────────────────────────
 # Component Readiness Grade: D (runs) → C (correct) → B (edge cases)

@@ -21,5 +21,5 @@ lockfile = true
 just = "latest"
 shellcheck = "latest"     # the shell scripts
 yq = "latest"             # scripts/kyaml-format.sh (KYAML configs)
-zig = "latest"
+lychee = "latest"         # docs lint: internal and external link check
 trivy = "latest"          # just deps-audit
