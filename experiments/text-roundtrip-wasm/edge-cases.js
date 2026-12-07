@@ -7,7 +7,9 @@ const ROOT = path.resolve((process.env.TROPE_CHECKER || (() => { throw new Error
 const ajv = new Ajv({ strict: false, allErrors: false }); const validate = ajv.compile(JSON.parse(fs.readFileSync(ROOT + '/schemas/trope-ir.schema.json', 'utf8')));
 const schema = (ir) => validate(ir) ? 'valid' : 'INVALID ' + validate.errors[0].instancePath + ' ' + validate.errors[0].message;
 const rust = (f) => { const r = Bun.spawnSync([BIN, f]); return r.stdout.toString().trim().replace(/\t/g, ' ') + ' (rc ' + r.exitCode + ')'; };
-const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x);
+// Keys in UTF-16 code-unit order, as JCS (RFC 8785) requires; a locale-aware order would not be canonical.
+const byCodeUnit = (a, b) => (a > b) - (a < b);
+const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort(byCodeUnit).map((k) => [k, x[k]])) : x);
 console.log('== A. schema (ajv 2020) on every committed fixture and every round-tripped IR ==');
 const CONF = ROOT + '/tests/conformance'; let a = 0, b = 0;
 for (const f of fs.readdirSync(CONF + '/fixtures')) { if (schema(JSON.parse(fs.readFileSync(CONF + '/fixtures/' + f))) === 'valid') a++; else console.log('fixture schema-INVALID', f); if (schema(JSON.parse(fs.readFileSync(__dirname + '/out/rt/' + f))) === 'valid') b++; else console.log('round-tripped schema-INVALID', f, schema(JSON.parse(fs.readFileSync(__dirname + '/out/rt/' + f)))); }

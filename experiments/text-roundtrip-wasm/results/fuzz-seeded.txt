@@ -1,0 +1,3 @@
+fuzz N=3000 seed=1: mock==native on 3000/3000; mismatches/refusals=0; text-round-trip failures=0; sufficient=1828 insufficient=1172 (with witness 1172); docs containing delta 0:816 inf:806 top:792
+fuzz N=3000 seed=777: mock==native on 3000/3000; mismatches/refusals=0; text-round-trip failures=0; sufficient=1899 insufficient=1101 (with witness 1101); docs containing delta 0:788 inf:774 top:819
+fuzz N=3000 seed=20261202: mock==native on 3000/3000; mismatches/refusals=0; text-round-trip failures=0; sufficient=1871 insufficient=1129 (with witness 1129); docs containing delta 0:833 inf:818 top:767

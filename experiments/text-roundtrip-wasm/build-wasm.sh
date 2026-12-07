@@ -7,7 +7,7 @@ cd "$(dirname "$0")/wasm-shim"
 mkdir -p ../out/wasm
 build() { # name target envs...
   local name=$1 target=$2; shift 2
-  env "$@" cargo build --release --target "$target" 2>&1 | tail -1 || true
+  env "$@" cargo build --release --target "$target" 2>&1 | tail -1  # pipefail: a failed build stops here, so a stale .wasm is never copied
   cp "target/$target/release/tropecheck_wasm_shim.wasm" "../out/wasm/$name.wasm"
 }
 for T in wasm32-unknown-unknown wasm32-wasip1; do

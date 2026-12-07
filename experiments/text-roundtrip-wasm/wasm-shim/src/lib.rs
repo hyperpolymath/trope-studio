@@ -14,8 +14,14 @@ pub extern "C" fn alloc(len: usize) -> *mut u8 {
     p
 }
 
+/// Free a buffer that `alloc` returned.
+///
+/// # Safety
+///
+/// `p` must come from `alloc(cap)` with this same `cap`, and must not be used or freed again.
 #[no_mangle]
-pub extern "C" fn dealloc(p: *mut u8, cap: usize) {
+pub unsafe extern "C" fn dealloc(p: *mut u8, cap: usize) {
+    // SAFETY: the caller's contract above is exactly `Vec::from_raw_parts`'s, with length 0.
     unsafe { drop(Vec::from_raw_parts(p, 0, cap)) }
 }
 
@@ -36,8 +42,14 @@ fn run(src: &str) -> String {
 }
 
 /// Check the IR JSON at (ptr,len). Returns the byte length of the result; fetch with result_ptr().
+///
+/// # Safety
+///
+/// `ptr` must be valid for reads of `len` bytes (for example a buffer from `alloc(len)` that the
+/// host has filled), and the bytes must not change during the call.
 #[no_mangle]
-pub extern "C" fn check_json(ptr: *const u8, len: usize) -> usize {
+pub unsafe extern "C" fn check_json(ptr: *const u8, len: usize) -> usize {
+    // SAFETY: guaranteed by the caller's contract above.
     let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
     let out = match std::str::from_utf8(bytes) {
         Ok(s) => run(s),

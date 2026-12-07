@@ -24,7 +24,8 @@ is a front end that lowers to Trope IR JSON; nothing here changes trope-checker.
 | `gen-edge.js` | Writes part B's 12 input documents into `out/edge/` (see "Reproduced here").
 | `build-wasm.sh` | Builds `wasm-shim` for `wasm32-unknown-unknown` and `wasm32-wasip1` in six profiles each, into `out/wasm/`.
 | `wasm-shim/` | A C-ABI shim (`alloc`, `dealloc`, `check_json`, `result_ptr`) over the *unmodified* `tropecheck-rs` library, pinned by git to trope-checker `0dceab6`. Output is byte-identical to the CLI's stdout.
-| `results/*.txt` | The transcripts of the original run, 2026-12-02, unchanged (kept as `.txt` because the repository ignores `*.log`).
+| `results/run-all.txt`, `fuzz.txt`, `edge-cases.txt` | The transcripts of the original run, 2026-12-02, unchanged (kept as `.txt` because the repository ignores `*.log`).
+| `results/fuzz-seeded.txt` | The fuzz transcript after the shuffle fix of 2026-12-07; `bun fuzz.js 3000 <seed>` for seeds 1, 777 and 20261202 reproduces it exactly.
 |===
 
 == How to run
@@ -146,7 +147,8 @@ shim built from the git pin (rustc 1.97.0, Bun 1.4.4):
   equal native) and `negative all ok: true`. The `wasm-opt` builds were not
   rebuilt (binaryen not installed).
 * `bun fuzz.js 3000 <seed>` for seeds 1, 777 and 20261202: mock equals native
-  on 3000 of 3000 each, 0 text round-trip failures.
+  on 3000 of 3000 each, 0 text round-trip failures, before and after the
+  shuffle fix below.
 * `bun gen-edge.js && bun edge-cases.js`: exit 0, and the whole output is
   byte-identical to the original transcript `results/edge-cases.txt`. Part A:
   fixtures 15/15 and round-tripped IR 15/15 schema-valid; 17/17 negatives get
@@ -167,6 +169,32 @@ byte-identical to the originals.
 `fuse-3-input` lists its own output `b` as an input, so Rust's `cycle` fault
 there comes from the document, not from the checker: it is not a leniency
 finding. The schema still refuses it for arity.
+
+=== Fixes to the harness (2026-12-07, from the SonarCloud review of PR #3)
+
+None of these changes a verdict; every check above was rerun after them.
+
+* *Fuzz seeds did not reproduce.* `fuzz.js` shuffled edges with
+  `sort(() => rnd() - .5)`. With an inconsistent comparator the order is
+  implementation-defined, and under Bun it changed from run to run: seed 1 gave
+  1846, 1851 and 1847 p-sufficient documents on three runs, and the original
+  transcript says 1848. A seeded Fisher-Yates shuffle replaces it; two runs per
+  seed now agree exactly (`results/fuzz-seeded.txt`). Agreement was 3000 of
+  3000 in every run, before and after, so the finding stands; only the counts
+  in `results/fuzz.txt` cannot be reproduced.
+* *`build-wasm.sh` hid a failed build.* `cargo build … | tail -1 || true` let a
+  failed build continue and copy a stale `.wasm`. Negative test: with
+  `RUSTFLAGS=--definitely-bogus` the old script exited 0, the fixed one exits
+  101.
+* *The shim's raw-pointer seam.* `dealloc` and `check_json` dereference
+  host pointers, so they are now `unsafe extern "C"` with `# Safety`
+  contracts. The exported ABI is unchanged; `cargo clippy -D warnings` is
+  clean, and all 12 rebuilt WebAssembly builds equal native.
+* `canon` sorts keys with an explicit UTF-16 code-unit comparator (the JCS
+  order), which is what the default sort already did. The `localeCompare` that
+  the analyser suggests would not be canonical. Two smaller changes: an
+  unreachable no-op in `fuzz.js` is removed, and `run-all.js` checks that each
+  timed instance exports `check_json`.
 
 == Grammar gaps and proposed fixes
 

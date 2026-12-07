@@ -17,12 +17,13 @@ function doc() {
   const n = 2 + ri(7), nodes = []; for (let i = 0; i < n; i++) nodes.push({ id: 'n' + i, type: 'Trope', present: F.slice() });
   const edges = []; const used = new Set(); const names = [];
   for (let i = 1; i < n; i++) if (rnd() < .8) {
-    const fuse = i >= 2 && rnd() < .25; const a = ri(i); let inputs = [ 'n' + a ]; if (fuse) { let b = ri(i); if (b === a) b = (a + 1) % i; if (b === a) { edges.length; } else inputs = ['n' + a, 'n' + b]; }
+    const fuse = i >= 2 && rnd() < .25; const a = ri(i); let inputs = [ 'n' + a ]; if (fuse) { let b = ri(i); if (b === a) b = (a + 1) % i; if (b !== a) inputs = ['n' + a, 'n' + b]; }
     const eff = inputs.length === 2 ? 'fuse' : pick(['preserve', 'project', 'collapse', 'detach', 'attenuate']);
     const e = { id: pick(['e', 'f', 'g']) + '_' + i + pick(['', 'z', 'a']), effect: eff, inputs, output: 'n' + i, grade: grade(eff === 'fuse') }; edges.push(e);
     if (rnd() < .3) e.note = pick(['hi', 'a "q" b', 'x # y']);
   }
-  edges.sort(() => rnd() - .5);
+  // Seeded Fisher-Yates. sort() with a random comparator is implementation-defined and was not reproducible.
+  for (let i = edges.length - 1; i > 0; i--) { const j = ri(i + 1); [edges[i], edges[j]] = [edges[j], edges[i]]; }
   const fl = {}; if (rnd() < .8) { fl.fate = {}; for (const f of F) if (rnd() < .5) fl.fate[f] = fate(f === 'quality'); if (!Object.keys(fl.fate).length) delete fl.fate; }
   if (rnd() < .4) fl.bond = { k: pick(['Intact', 'Withheld', 'Severed']) }; if (rnd() < .3) fl.merge = rnd() < .5 ? { k: 'Single' } : { k: 'Fused', tau: 'any' };
   return { version: pick(['0.1', '0.2']), profile: 'prevent', nodes, edges, use_model: { output: 'n' + (n - 1 - ri(Math.min(n, 3))), floor: fl } };

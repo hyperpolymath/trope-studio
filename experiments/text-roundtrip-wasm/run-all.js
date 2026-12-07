@@ -8,7 +8,9 @@ const CONF = ROOT + '/tests/conformance';
 const BIN = ROOT + '/src/rust/target/release/tropecheck-rs';
 const OUT = __dirname + '/out'; fs.mkdirSync(OUT + '/rt', { recursive: true }); fs.mkdirSync(OUT + '/txt', { recursive: true });
 
-const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x);
+// Keys in UTF-16 code-unit order, as JCS (RFC 8785) requires; a locale-aware order would not be canonical.
+const byCodeUnit = (a, b) => (a > b) - (a < b);
+const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort(byCodeUnit).map((k) => [k, x[k]])) : x);
 const normIR = (ir) => { const m = E.normalise(E.fromIR(ir)); return m; }; // drops $schema/$comment, Attenuated(0)->Present, floor default {}
 const native = (file) => { const r = Bun.spawnSync([BIN, file]); return { rc: r.exitCode, out: r.stdout.toString().replace(/\n$/, '') }; };
 const parseNative = (s) => { const w = /witness=(\S+)/.exec(s), c = /coord=(\S+)/.exec(s); return { verdict: s.split('\t')[0], witness: w && w[1], coord: c && c[1] }; };
@@ -146,7 +148,7 @@ for (const c of cases) {
   console.log(c.ir.padEnd(44), cells.join(''), '   ' + med(t).toFixed(1));
 }
 // cold start: compile+instantiate
-const cold = []; const bytes = WASMS['unknown-unknown-o3'].bytes; for (let i = 0; i < 100; i++) { const s = performance.now(); new WebAssembly.Instance(new WebAssembly.Module(bytes), {}); cold.push((performance.now() - s)); }
+const cold = []; const bytes = WASMS['unknown-unknown-o3'].bytes; for (let i = 0; i < 100; i++) { const s = performance.now(); const inst = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}); cold.push(performance.now() - s); if (typeof inst.exports.check_json !== 'function') throw new Error('instantiated module has no check_json export'); }
 console.log('compile+instantiate unknown-unknown-o3 (sync, median of 100): ' + med(cold).toFixed(2) + ' ms');
 fs.writeFileSync(OUT + '/results.json', JSON.stringify({ rows, neg, sizes, timing, wasmEq, posOk, negOk }, null, 1));
 process.exitCode = posOk && negOk && Object.values(wasmEq).every(Boolean) ? 0 : 1;
