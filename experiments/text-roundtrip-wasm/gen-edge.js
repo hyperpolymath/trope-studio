@@ -20,11 +20,10 @@ const trope = (id, present) => (present === undefined ? { id, type: 'Trope' } : 
 const doc = (nodes, edges, use_model) => ({ version: '0.2', profile: 'prevent', nodes, edges, use_model });
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
-const NO_FLOOR = Symbol('no floor');
 // The shared template: three full Tropes, an epsilon preserve a -> b, use b at floor merge=Single.
-function base({ effect = 'preserve', inputs = ['a'], grade = eps(), floor = { merge: { k: 'Single' } } } = {}) {
+function base({ effect = 'preserve', inputs = ['a'], grade = eps(), floor = { merge: { k: 'Single' } }, noFloor = false } = {}) {
   const use = { output: 'b' };
-  if (floor !== NO_FLOOR) use.floor = floor;
+  if (!noFloor) use.floor = floor;
   return doc([trope('a', ALL), trope('b', ALL), trope('c', ALL)],
     [{ id: 'e', effect, inputs, output: 'b', grade }], use);
 }
@@ -49,7 +48,7 @@ const cases = {
     return d;
   })(),
   // Schema and Rust both refuse a use model with no floor; the mock front end accepted it (G7a).
-  'no-floor-key': base({ floor: NO_FLOOR }),
+  'no-floor-key': base({ noFloor: true }),
   // A key the IR schema does not allow on a node (a would-be layout field; G6 puts layout in a sidecar).
   'node-extra-key-in-ir': doc([{ ...trope('a', ['quality']), x_layout: { x: 1, y: 2 } }], [],
     { output: 'a', floor: { bond: { k: 'Intact' } } }),
