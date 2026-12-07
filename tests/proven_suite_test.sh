@@ -445,7 +445,20 @@ echo "=== 7. Isolated runner and lock portability regressions ==="
 assert_rc 0 'runner outcome and benchmark output contracts' bash "$REPO_ROOT/tests/run_proven_suite_test.sh"
 assert_rc 0 'actions.lock guards on POSIX mawk' bash "$REPO_ROOT/tests/workflows/check_lock_sync_test.sh"
 assert_rc 0 'lock-sync-fix repairs Dependabot lock drift' bash "$REPO_ROOT/tests/workflows/lock_sync_fix_test.sh"
-if command -v zig >/dev/null 2>&1; then
+# The FFI regressions test the template's src/interface/ffi. A repository that
+# removed that module on purpose declares it in the deed's
+# (variant (paths :removed …)); only that declaration skips the case, loudly.
+# A missing module without the declaration is a failure, never a silent skip.
+ffi_declared_removed() {
+  grep -E '^[[:space:]]*:removed[[:space:]]*\(' "$REPO_ROOT"/*_chora.deed 2>/dev/null \
+    | grep -qE '"src/interface/"'
+}
+if [ ! -d "$REPO_ROOT/src/interface/ffi" ] && ffi_declared_removed; then
+  echo "  SKIP: FFI string ownership and sentinel regressions: src/interface/ is declared removed in the deed's (variant (paths :removed))"
+elif [ ! -d "$REPO_ROOT/src/interface/ffi" ]; then
+  echo "  FAIL: FFI string ownership and sentinel regressions: src/interface/ffi is missing and not declared removed in the deed"
+  fail=$((fail + 1))
+elif command -v zig >/dev/null 2>&1; then
   assert_rc 0 'FFI string ownership and sentinel regressions' bash "$REPO_ROOT/tests/ffi_strings_test.sh"
 fi
 
