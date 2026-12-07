@@ -94,3 +94,11 @@ There is no Rust code here yet, so there are no claims and no receipts.
 
 Pearlite is Creusot's specification language, not a third verifier. Using both does not
 make two independent witnesses (§1.2). No row above is a pass.
+
+== Retired with the template's ABI seam (2026-12-07)
+
+`src/interface/` was removed on 2026-12-07, and with it the three `verification/proofs/idris2/MANIFEST`
+entries that were checked from it (`Abi/Types.idr`, `Abi/Layout.idr`, `Abi/Foreign.idr`). They are
+*retired, not passing*: they never were rows in the Claims table. The census is unchanged: the Claims
+table above holds 0 rows (denominator 0). The remaining template sample proofs under
+`verification/proofs/idris2/ABI/` are boilerplate, not claims of this repository.

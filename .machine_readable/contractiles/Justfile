@@ -88,8 +88,8 @@ import? "build/just/assess.just"
 # BUILD & COMPILE
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# Build the project with every detected language's toolchain (here: pack/idris2 for
-# the ABI, then `zig build` in src/interface/ffi). Replace the delegation with a
+# Build the project with every detected language's toolchain (none here yet: docs only; was pack/idris2 for
+# the ABI seam, since removed). Replace the delegation with a
 # body of your own when the project needs a different build.
 build: provision::build
 
@@ -99,7 +99,6 @@ build-release *args:
     # Examples:
     #   cargo build --release {{args}}
     #   MIX_ENV=prod mix compile {{args}}
-    #   zig build -Doptimize=ReleaseFast {{args}}
     @echo "FAIL: 'just build-release' is not wired yet — nothing was built. Edit the 'build-release' recipe." >&2; exit 1
 
 # Build and watch for changes (requires entr or similar)
