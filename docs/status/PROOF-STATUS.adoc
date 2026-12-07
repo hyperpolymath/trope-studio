@@ -73,3 +73,24 @@ just proof-check-lean4    # Lean recheck legs (core only, no Mathlib)
 just proof-check-idris2   # Idris2 engineering proofs
 just proof-check-all      # every prover; fatal if a toolchain is absent
 ----
+
+== Rust verification plan (owner ruling, 2026-12-02)
+
+There is no Rust code here yet, so there are no claims and no receipts.
+
+[cols="1,3,2",options="header"]
+|===
+| Verifier | Scope (planned) | State
+
+| Creusot with Pearlite contracts
+| The `.trope` parser and writer: the round-trip property `write(parse(t))` against the
+  one editor model, and totality of the parser. The working verifier.
+| not yet run (no code)
+
+| Verus
+| Named in the plan with the same scope; the scope may be narrowed when the code exists.
+| not yet run; no policy exception (PROOF-POLICY §1.2)
+|===
+
+Pearlite is Creusot's specification language, not a third verifier. Using both does not
+make two independent witnesses (§1.2). No row above is a pass.

@@ -98,14 +98,14 @@
   (lineage
     :type standalone
     :parent ""
-    :born "2026-12-05"
+    :born "2026-12-02"
     :previous-names ()
     :instantiated-from "rsr-template-repo")
   ; :phase is one of reserved incubating active dormant merged superseded
   ; archived extinct. A repo created today has not proven anything yet.
   (status
     :phase incubating
-    :since "2026-12-05"
+    :since "2026-12-02"
     :present #t
     :aliases ()
     :merged-into ""
@@ -113,25 +113,30 @@
     :successors ()
     :ended ""
     (history
-      (entry :phase incubating :since "2026-12-05" :note "created from rsr-template-repo; not yet registered")))
+      (entry :phase incubating :since "2026-12-02" :note "created from rsr-template-repo; not yet registered")))
   ; :level is one of experimental alpha beta production lts (standards
   ; 1-formats/deed/vocabulary/maturity.adoc).
   (maturity
     :level experimental
-    :since "2026-12-05")
-  ; Fill in what this repo IS and IS NOT, and the repos it relates to.
-  ; :relationship is one of standard-source build-tooling validation-tooling
-  ; signing-tooling verification-tooling minted-from registry.
+    :since "2026-12-02")
   (ecosystem
     :project "trope-studio"
     :ecosystem "hyperpolymath"
-    :position-type "UNASSIGNED"
-    :purpose "UNASSIGNED"
-    :not ()
-    :pipeline-position "UNASSIGNED"
-    :chain "UNASSIGNED"
-    :coordination standards
-    (related :name "rsr-template-repo" :relationship minted-from :notes "the template this repo was minted from by just repo-init"))
+    :position-type "editor"
+    :purpose "Text and graph editors for the Trope IR, kept in sync over one model: the .trope text form, a Rust parser and language server, a VS Code extension with a graph editor, and a web playground. Verdicts come from trope-checker's core compiled to WebAssembly."
+    :not ("a checker: it calls trope-checker's core and never re-implements the verdict"
+          "a programming language: that is haec; .trope is a notation for one IR document"
+          "haec's own language server (haec/lsp, planned)"
+          "the vocabulary (that is trope-particularity-workbench)")
+    :pipeline-position "editing"
+    :chain "haec produces Trope IR → trope-studio opens, edits and saves it (.trope text and graph over one model) → trope-checker's core, compiled to WebAssembly, returns the verdict. Vocabulary and store tracks: see nextgen-particularity (docs/architecture/FAMILY-MAP.adoc)."
+    :pipeline-notes "Lineage: mock-up https://claude.ai/artifact/3Z1cWZYzGSn9nmijrA4Cix; experiment result 2026-12-02 (GO): all 15 conformance fixtures round-trip, the WebAssembly core is 58 KB raw and 25 KB gzip. The experiment code arrives separately on branch experiment/text-roundtrip-wasm."
+    :coordination nextgen-particularity
+    (related :name "rsr-template-repo" :relationship minted-from :notes "the template this repo was minted from by just repo-init")
+    (related :name "nextgen-particularity" :relationship coordination :notes "coordination and overview home of the trope-particularity family: roadmap and family map")
+    (related :name "trope-checker" :relationship consumer :notes "trope-studio consumes its core (compiled to WebAssembly) for every verdict; no verdict logic is duplicated here")
+    (related :name "haec" :relationship producer :notes "produces the Trope IR that trope-studio opens")
+    (related :name "trope-particularity-workbench" :relationship learning-links :notes "vocabulary and trainer, linked from the editors for learning"))
   ; <<< repo-identity
   ; Documents that other documents link to by identifier, not by path.
   ; Template-level convention awaiting canonisation in metadatastician/standards
@@ -215,7 +220,7 @@
     (methodology :instructions-clause "bot-directives" :default-mode hybrid))
   (manifest
     :version "0.1.0"
-    :last-updated "2026-12-05"
+    :last-updated "2026-12-02"
     ; :project is this repo's :canonical-name; repo-init writes the child's.
     :project "trope-studio"
     :purpose "Canonical RSR (Rhodium Standard Repository) template — governance, CI/CD, machine-readable metadata, ABI/FFI seam and formal-verification scaffolding that hyperpolymath projects are instantiated from."
@@ -366,23 +371,23 @@
       )
     (metadata
       :version "1.0.0"
-      :last-updated "2026-12-05")
+      :last-updated "2026-12-02")
     (identity
       :project "Trope Studio"
-      ; language | library | service | tool
-      :kind "UNASSIGNED"
-      :one-sentence "Studio front-end for the trope tools"
-      :domain "UNASSIGNED")
+      ; language | library | service | tool. A set of editors and a language server: a tool.
+      :kind "tool"
+      :one-sentence "Text and graph editors for the Trope IR, kept in sync over one model, with a Rust language server and a WebAssembly checker core"
+      :domain "editing and language-server tooling for the Trope IR (trope-particularity family)")
     (semantic-authority
       :policy "canonical"
       :owns (
-        "Project semantics and specification"
-        "Invariant definitions and contractiles"
-        "Reference implementation behavior"
+        "The .trope text notation and its grammar (rulings G5, G6, G7a), as a notation for one IR document"
+        "The mapping between the .trope text, the graph layout sidecar and the one editor model"
+        "Not owned here: the verdict (trope-checker), the IR schema and spec (trope-checker), the vocabulary (the workbench), the language haec"
         ))
     (implementation-policy
-      :allowed ("Rust" "Idris2" "Zig" "Scheme" "Shell" "Just" "AsciiDoc" "Markdown")
-      :forbidden ("Node.js" "npm"))
+      :allowed ("Rust" "WebAssembly" "JavaScript on Bun" "Shell" "Just" "AsciiDoc" "Nickel" "Idris2" "Zig")
+      :forbidden ("Node.js" "npm" "Nix" "Python" "Go" "TypeScript" "ReScript"))
     (golden-path
       :smoke-test-command ("just test" "just quality")
       :success-criteria (
@@ -396,10 +401,9 @@
       :must-have-anchor #t
       :must-have-golden-path #t)
     (semantic-authority-files
-      :language-spec "SPECIFICATION.md"
-      :formal-proofs "docs/proofs/PROOFS.adoc"
-      :type-theory "docs/theory/THEORY.adoc"
-      :algorithms "docs/theory/ALGORITHMS.adoc"))
+      :roadmap "docs/status/ROADMAP.adoc"
+      :formal-proofs "docs/status/PROOF-STATUS.adoc"
+      :decisions "docs/decisions/README.adoc"))
   ; NEUROSYM — neurosymbolic integration metadata: the meaning of operations.
   ; Configuration for Hypatia scanning and symbolic reasoning.
   (neurosym
@@ -527,7 +531,7 @@
     (methodology
       (metadata
         :version "1.0.0"
-        :last-updated "2026-12-05"
+        :last-updated "2026-12-02"
         :spec "https://github.com/metadatastician/standards/blob/main/1-formats/a2ml/agentic/docs/ADR-002-methodology-layer.adoc")
       ; ============================================================================
       ; MODE SELECTION
@@ -629,7 +633,7 @@
     (coverage
       (metadata
         :version "1.0.0"
-        :last-updated "2026-12-05")
+        :last-updated "2026-12-02")
       ; ============================================================================
       ; COVERAGE STATE
       ; ============================================================================
@@ -647,7 +651,7 @@
     (debt
       (metadata
         :version "1.0.0"
-        :last-updated "2026-12-05"))
+        :last-updated "2026-12-02"))
     ; rra — directives for Robot Repo Automaton (RRA) enforcing the Platonic Ideal root.
     (rra
       :target "robot-repo-automaton"
@@ -790,7 +794,7 @@
     (maintenance-axes
       (metadata
         :version "1.0.0"
-        :last-updated "2026-12-05"
+        :last-updated "2026-12-02"
         :scope "repo")
       (discovery
         :human-entrypoints (
@@ -1065,7 +1069,7 @@
         "Axis 2 type governs commit categorisation"
         "Axis 3 focus governs audit depth")))
   ; rsr-profile — this repo's declared RSR v2.0 capabilities.
-  ; Written by just repo-init on 2026-12-05. The template's maximal
+  ; Written by just repo-init on 2026-12-02. The template's maximal
   ; profile was replaced at mint: declare only what this tree carries.
   (rsr-profile
     :version "1.0.0"
@@ -1121,7 +1125,7 @@
   (variant
     :project "trope-studio"
     :schema-version "0.1.0"
-    :last-updated "2026-12-05"
+    :last-updated "2026-12-02"
     :parent "hyperpolymath/rsr-template-repo"
     ; template tip at mint
     :parent-pin "6e7762f40d4ece866922f071a9764cb565976262"
@@ -1132,17 +1136,21 @@
     ; Files a minted repo owns from birth are (paths :diverged …).
     (paths
       :added ()
-      :removed ("archetypes/" "build/docs-seed/" "build/templates/" "rsr-template-repo_chora.deed" "LICENSE.adoc")
-      :diverged ("trope-studio_chora.deed" "docs/status/ROADMAP.adoc" "CLAUDE.md" "docs/architecture/REPOSITORY-MAP.adoc")))
+      :removed ("archetypes/" "build/docs-seed/" "build/templates/" "rsr-template-repo_chora.deed" ".machine_readable/ai/PLACEHOLDERS.adoc" "src/interface/" "features/")
+      :diverged ("trope-studio_chora.deed" "docs/status/ROADMAP.adoc" "docs/status/PROOF-STATUS.adoc" ".machine_readable/coaptation/receipts/latest.toml" "CLAUDE.md" "docs/architecture/REPOSITORY-MAP.adoc" ".github/workflows/actions.lock" ".github/workflows/release.yml" "README.adoc")))
   ; provenance — what this repo was minted FROM. Written once, at mint,
   ; by build/just/repo-init.just. Tools that want "what is this repo" read
   ; the rest of the deed; tools that want "where did it come from" read this.
   (provenance
-    :minted-at "2026-12-05"
+    :minted-at "2026-12-02"
     :template-repo "hyperpolymath/rsr-template-repo"
     :template-branch "main"
     :template-commit "6e7762f40d4ece866922f071a9764cb565976262"
     :template-tree "6c3add6a33e88835dd3608b3b5b005cd603eb932"
+    ; minted from a minted repo: its own work since its mint was carried across
+    :derived-from "hyperpolymath/trope-studio"
+    :derived-from-tree "e527721df0a78d32b36fe50ccf1fedb9a6961a90"
+    :derived-from-commit "57b7e45a3e2052fd6a139677315fc40fcb013611"
     ; Contract: branches this repo is EXPECTED to carry beyond the default.
     ; Empty means default-only. A mint must never inherit template work
     ; branches (coderabbit/, chore/, bot-task or stale branches) — that is
@@ -1160,7 +1168,7 @@
     ; A non-empty :unassigned list means the mint did not fully render;
     ; the validation step below already fails on a leftover token.
     (substitutions :rendered 34 :unassigned ()))
-  ; mint-answers — what just repo-init was answered on 2026-12-05.
+  ; mint-answers — what just repo-init was answered on 2026-12-02.
   ; Read by scripts/check-mint-drift.sh to replay the mint. Every value
   ; here already appears in this repo's rendered files, but :schema-version,
   ; which says how to read the rest (readers refuse one they do not know).
@@ -1170,15 +1178,15 @@
     :repo "trope-studio"
     :owner "hyperpolymath"
     :author "Jonathan D.A. Jewell"
-    :author-email "j.d.a.jewell@open.ac.uk"
+    :author-email "6759885+hyperpolymath@users.noreply.github.com"
     :author-org ""
     :author-email-alt ""
     :author-orcid ""
-    :description "Studio front-end for the trope tools"
+    :description "Text and graph editors for the Trope IR, kept in sync over one model, with a Rust language server and a WebAssembly checker core"
     :forge "github.com"
-    :security-email "j.d.a.jewell@open.ac.uk"
-    :conduct-email "j.d.a.jewell@open.ac.uk"
-    :project-type "monorepo"
+    :security-email "6759885+hyperpolymath@users.noreply.github.com"
+    :conduct-email "6759885+hyperpolymath@users.noreply.github.com"
+    :project-type "library"
     :website "https://github.com/hyperpolymath/trope-studio"
     :openssf-bp-id ""
     :service-name "trope-studio"
@@ -1186,5 +1194,5 @@
     :registry "ghcr.io/hyperpolymath"
     :archetype ""
     :package-uuid ""
-    :mint-date "2026-12-05")
+    :mint-date "2026-12-02")
 )

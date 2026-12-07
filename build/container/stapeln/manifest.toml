@@ -9,7 +9,7 @@
 name = "trope-studio"
 version = "0.1.0"
 revision = 1
-summary = "Studio front-end for the trope tools"
+summary = "Text and graph editors for the Trope IR, kept in sync over one model, with a Rust language server and a WebAssembly checker core"
 description = """
 Trope Studio — containerised service packaged as a verified
 cerro-torre .ctp bundle with Ed25519 signing and full provenance
@@ -17,11 +17,11 @@ tracking.
 """
 license = "MPL-2.0"
 homepage = "https://github.com/hyperpolymath/trope-studio"
-maintainer = "Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>"
+maintainer = "Jonathan D.A. Jewell <6759885+hyperpolymath@users.noreply.github.com>"
 
 [provenance]
 upstream = "https://github.com/hyperpolymath/trope-studio"
-import_date = 2026-12-05T00:00:00Z
+import_date = 2026-12-02T00:00:00Z
 
 [dependencies]
 runtime = ["ca-certificates", "curl"]

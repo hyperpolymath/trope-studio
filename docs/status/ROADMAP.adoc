@@ -2,22 +2,57 @@
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 = Trope Studio Roadmap
 
-== Current Status
+Coordinated by nextgen-particularity (joint roadmap: its `docs/status/ROADMAP.adoc`).
 
-Initial development phase.
+== Current status
 
-== Milestones
+Phase incubating, maturity experimental (see the deed). Created 2026-12-02 from the
+RSR template; no editor, parser or language-server code is in this repository yet.
 
-=== v0.1.0 - Foundation
-* [ ] Core functionality
-* [ ] Basic documentation
-* [ ] CI/CD pipeline
+Lineage: the https://claude.ai/artifact/3Z1cWZYzGSn9nmijrA4Cix[mock-up] and an
+experiment on 2026-12-02. Its recorded result is *GO* (all 15 conformance fixtures
+round-trip; the WebAssembly core is 58 KB raw and 25 KB gzip), with conditions. The
+code arrives as a separate draft pull request from branch
+`experiment/text-roundtrip-wasm` (experiment code, a 9000-case fuzz oracle, a wasm
+shim and a report). These figures are the experiment's own, relayed; this repository
+has not re-run them.
 
-=== v1.0.0 - Stable Release
-* [ ] Full feature set
-* [ ] Comprehensive tests
-* [ ] Production ready
+== Decisions (owner rulings, 2026-12-02)
 
-== Future Directions
+. *Language server in Rust.*
+. *Structural diagnostics* come from the checker core plus a source map. No
+  duplicated validator.
+. *Grammar rulings:*
+  G5 quoted identifiers;
+  G6 absent versus empty `present`, with graph layout kept in a sidecar file;
+  G7a `use` requires a floor;
+  G7b a floor of `merge=Fused` needs no tau. G7b is a *trope-checker spec change* (schema and
+  conformance) that is *not done yet*; it is the owner's to make there.
+. *Rust verification:* Creusot with Pearlite contracts is the working verifier. Verus is
+  named in the plan with its scope and recorded as *not yet run* (no policy exception;
+  PROOF-POLICY §1.2). See `docs/status/PROOF-STATUS.adoc`.
+. *Language policy:* no TypeScript, Python, Go or Nix. JavaScript runs on Bun, from one
+  `package.json`, with no `package-lock.json`. The template anchor forbids Node.js and
+  npm, and that is kept.
 
-_To be determined based on community feedback._
+== Next steps
+
+. Land the experiment as a draft pull request (branch `experiment/text-roundtrip-wasm`).
+  This session did not touch that branch.
+. Owner action: a chora-registry entry for trope-studio. Until then the deed carries no
+  `(clade …)` clause.
+. Build threads, none started yet. Suggested model and effort in brackets:
+  0 language contract: grammar with rulings G5, G6, G7a; read haec's grammar (Opus, high);
+  1 wasm core packaging (Sonnet, medium);
+  2 Rust parser and writer with Creusot and Pearlite, and a Verus plan (Opus, high);
+  3 Rust language server, diagnostics from the wasm core plus a source map (Sonnet, high);
+  4 VS Code extension and graph editor in plain JavaScript on Bun (Sonnet, high);
+  5 learning content, wiki, trainer deep links (Sonnet, medium; one Opus review against the calculus);
+  6 `.trope` conformance corpus (Sonnet, medium);
+  7 CI and Open VSX packaging (Haiku, low).
+  They start after the setup and experiment pull requests merge.
+
+== Not started and not claimed
+
+Nothing in the list above exists yet. No verdict, parse or round-trip result is
+produced by this repository today.

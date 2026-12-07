@@ -3,11 +3,11 @@
 
 /* TEAM */
 Maintainer: Jonathan D.A. Jewell (hyperpolymath)
-Contact: j.d.a.jewell@open.ac.uk
+Contact: 6759885+hyperpolymath@users.noreply.github.com
 From: United Kingdom
 
 /* SITE */
-Last update: 2026-12-05
+Last update: 2026-12-02
 Standards: RSR (Rhodium Standard Repository)
 License: MPL-2.0 (code) / CC-BY-SA-4.0 (docs)
 Components: Idris2 ABI, Zig FFI

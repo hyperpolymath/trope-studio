@@ -42,7 +42,7 @@ verifiably claim about *Trope Studio* at one exact commit. Nothing here is
 marketing and nothing is a promise about the future — those live in the README.
 This file is the receipt.
 
-*What the project is.* Studio front-end for the trope tools
+*What the project is.* Text and graph editors for the Trope IR, kept in sync over one model, with a Rust language server and a WebAssembly checker core
 
 *How it stays trustworthy.* Three moving parts:
 
@@ -120,7 +120,7 @@ file. Bring a counter-example, a failing run, or a contradicting source.
 | `<every compiler, prover and runtime version the claims depend on>`
 
 | Affirmed by
-| Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+| Jonathan D.A. Jewell <6759885+hyperpolymath@users.noreply.github.com>
 |===
 
 [IMPORTANT]
@@ -213,7 +213,7 @@ hidden.
 * *Engineering party (AI):* `<exact model identifier>` — ran the checks recorded
   here at `<ISO-8601 UTC>` and stands behind the wording above as a faithful
   report of those runs.
-* *Owner / maintainer:* Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk> — _signs by committing
+* *Owner / maintainer:* Jonathan D.A. Jewell <6759885+hyperpolymath@users.noreply.github.com> — _signs by committing
   this file with `-S`; the git commit signature over this content, at the
   commit SHA recorded above, is the cryptographic form of this affirmation._
 
