@@ -2,7 +2,7 @@
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 = AI Conventions
 // SPDX-License-Identifier: CC-BY-SA-4.0
-// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <6759885+hyperpolymath@users.noreply.github.com>
 
 == AI Conventions (Authoritative Source)
 
@@ -39,8 +39,8 @@ Per estate policy (metadatastician/standards `LICENCE-POLICY.adoc` Rule 1 + Adde
 === Author Attribution
 
 - Name: **Jonathan D.A. Jewell**
-- Email: **j.d.a.jewell@open.ac.uk**
-- Copyright: `Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>`
+- Email: **6759885+hyperpolymath@users.noreply.github.com**
+- Copyright: `Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <6759885+hyperpolymath@users.noreply.github.com>`
 
 === State Files
 
