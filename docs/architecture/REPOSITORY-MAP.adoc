@@ -157,10 +157,6 @@ predecessors did.
 | optional
 | Cargo-conventional at package root
 
-| `features/`
-| optional
-| optional feature packs
-
 | `launcher.sh`
 | yes
 | --setup/--doctor/--heal/--ai-setup (launcher-standard 0.6.0); the one file a newcomer runs first
@@ -250,8 +246,7 @@ your own repo - but do not read their emptiness as neglect here.
 | `docs/whitepapers/industry/`
 | `docs/whitepapers/outreach/`
 | `examples/`
-| `features/boj-server/`
-| `features/panic-attacker/`
+| `src/`
 | `src/aspects/`
 | `src/aspects/integrity/`
 | `src/aspects/observability/`
@@ -261,8 +256,6 @@ your own repo - but do not read their emptiness as neglect here.
 | `src/core/`
 | `src/definitions/`
 | `src/errors/`
-| `src/interface/generated/`
-| `src/interface/generated/abi/`
 | `tests/fuzz/`
 | `verification/benchmarks/`
 | `verification/coverage/`
