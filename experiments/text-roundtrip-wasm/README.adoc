@@ -1,0 +1,192 @@
+// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Experiment: `.trope` text round trip and the checker core in WebAssembly
+:toc:
+
+Run 2026-12-02 by an experiment thread on trope-checker at commit `0dceab6`
+(local branch `experiment/trope-studio`, commit `a105d19`, never pushed there),
+and moved here on 2026-12-07. The owner ran it before any Trope Studio build
+work, to decide whether the build threads start. Verdict: *GO*, with the four
+conditions at the end.
+
+The checker never parses a source language (trope-checker HC-1). The text form
+is a front end that lowers to Trope IR JSON; nothing here changes trope-checker.
+
+== Files
+
+[cols="1,3",options="header"]
+|===
+| File | What it is
+| `engine.js` | The Trope Studio mock-up engine (text form, parser, writer, demo grade algebra), extended for this experiment. Changes against the mock-up are marked `[EXT]`.
+| `run-all.js` | Positive and negative round trip over the conformance corpus; mock, native and WebAssembly verdicts compared; WebAssembly timings.
+| `fuzz.js` | Random documents (shuffled edge order, `delta` 0, `inf`, `top`, quotes and `#` in strings): mock against the native checker, and text round trip.
+| `edge-cases.js` | JSON-schema cross-check with ajv (part A) and synthetic edge cases (part B, see "Reproduced here").
+| `build-wasm.sh` | Builds `wasm-shim` for `wasm32-unknown-unknown` and `wasm32-wasip1` in six profiles each, into `out/wasm/`.
+| `wasm-shim/` | A C-ABI shim (`alloc`, `dealloc`, `check_json`, `result_ptr`) over the *unmodified* `tropecheck-rs` library, pinned by git to trope-checker `0dceab6`. Output is byte-identical to the CLI's stdout.
+| `results/*.log` | The logs of the original run, 2026-12-02.
+|===
+
+== How to run
+
+[source,bash]
+----
+git clone https://github.com/hyperpolymath/trope-checker /path/to/trope-checker
+git -C /path/to/trope-checker checkout 0dceab6
+(cd /path/to/trope-checker/src/rust && cargo build --release)
+rustup target add wasm32-unknown-unknown wasm32-wasip1
+./build-wasm.sh
+export TROPE_CHECKER=/path/to/trope-checker
+bun run-all.js
+for s in 1 777 20261202; do bun fuzz.js 3000 $s; done
+# part A of edge-cases.js needs ajv 8.17.1, installed outside this repository:
+#   (cd /some/scratch && bun add ajv@8.17.1)
+export AJV_2020=/some/scratch/node_modules/ajv/dist/2020.js
+bun edge-cases.js
+----
+
+`wasm-opt` builds (binaryen 123, `-Oz --enable-bulk-memory --enable-sign-ext
+--enable-nontrapping-float-to-int --enable-mutable-globals`) are optional;
+`run-all.js` checks them only when `out/wasm-opt/` exists.
+
+== Results of the original run (2026-12-02)
+
+Tools: rustc and cargo 1.97.0, Bun 1.4.4, binaryen `wasm-opt` 123, ajv 8.17.1.
+
+=== Round trip: IR → model → `.trope` → parse → model → IR, all 15 fixtures
+
+"IR equal" means equal after normalisation (drop `$schema` and `$comment`;
+`Attenuated(0)` becomes `Present`). The text re-serialises byte-identically.
+The native column is the Rust binary on the original file; it gives the same
+string on the round-tripped IR. All 12 WebAssembly builds and the 4 `wasm-opt`
+builds equal native.
+
+[cols="3,1,1,1,1,2",options="header"]
+|===
+| Fixture | IR equal | Mock | Native | Wasm | Witness matches cases.json
+| duck-preserve | yes | suff | suff | suff | n/a
+| duck-collapse | yes | insuff | insuff | insuff | e_collapse / fate.quality
+| badge-project | yes | suff | suff | suff | n/a
+| project-needs-bearer | yes | insuff | insuff | insuff | e_project / bond
+| letter-attenuate | yes | insuff | insuff | insuff | e_attenuate / fate.quality
+| interview-detach | yes | insuff | insuff | insuff | e_detach / bond
+| weather-fuse | yes | suff | suff | suff | n/a
+| fuse-needs-single | yes | insuff | insuff | insuff | e_fuse / merge
+| compose-attenuate-twice | yes | suff | suff | suff | n/a
+| compose-attenuate-then-collapse | yes | insuff | insuff | insuff | e_collapse / fate.quality
+| atten-zero-normalizes | yes | insuff | insuff | insuff | e_attenuate / fate.record
+| atten-zero-present-twin | yes | insuff | insuff | insuff | e_attenuate / fate.record
+| atten-zero-normalizes-v0.1 | yes | insuff | insuff | insuff | e_attenuate / fate.record
+| witness-permutation-a | yes | insuff | insuff | insuff | e_alpha / fate.quality
+| witness-permutation-b | yes | insuff | insuff | insuff | e_alpha / fate.quality
+|===
+
+Beyond the corpus: 9000 random documents (3 seeds × 3000) agree with the real
+binary on verdict, witness and coordinate, 9000 of 9000, and every text round
+trip is lossless. ajv (2020 draft) finds all 15 fixtures and all 15
+round-tripped IRs schema-valid; `tests/conformance/run.sh` with the Rust binary
+passes; `cargo test` passes 8 tests.
+
+=== Negative round trip: all 17 refused
+
+The Rust binary exits 2 on all 17. The front end refuses each and names the
+same problem; the mock's messages carry the same IR path prefixes as Rust
+(for example `edges/e/grade/bond`), so that agreement is by construction.
+
+* graph-invalid (schema-valid, caught by the validator): cycle-self-loop,
+  cycle-two-edge, dangling-edge-input, dangling-edge-output,
+  dangling-use-output, duplicate-edge-id, duplicate-node-id, duplicate-producer.
+* schema-invalid: bearer-absent-intact and bearer-present-severed (validator:
+  incoherent bond, HC-4); floatingquality-has-bearer (validator); bond-misbound,
+  fate-falsified, merge-conflated (parser: a deceptive value is not writable);
+  predicated-on-bearer (parser: only quality may be Predicated); untagged-fuse
+  (parser: Fused needs a provenance tag); version-unsupported (parser, line 1:
+  version "0.3" is unsupported).
+
+=== WebAssembly
+
+The only build-side change is the new `wasm-shim` crate; trope-checker's
+`src/rust` is used unmodified. Sizes in bytes, `wasm32-unknown-unknown`, raw /
+gzip -9:
+
+[cols="3,1,1",options="header"]
+|===
+| Build | Raw | Gzip
+| o3 (as trope-checker's Cargo.toml, names kept) | 103221 | 35631
+| o3 + strip | 84369 | 31739
+| o3 + lto, cgu=1, panic=abort, strip | 86558 | 31806
+| oz (names kept) | 145874 | 38034
+| oz + strip | 80334 | 28937
+| oz + lto, cgu=1, panic=abort, strip | 65640 | 26257
+| oz + lto, then `wasm-opt -Oz` | 57921 | 25211
+| o3 + lto, then `wasm-opt -Oz` | 74937 | 30730
+|===
+
+`wasm32-wasip1`: o3 127523 / 43888, o3-lto 89880 / 34908, oz-lto 78803 /
+30911, oz 169927 / 46169. It imports four WASI functions (`environ_get`,
+`environ_sizes_get`, `fd_write`, `proc_exit`), stubbed as no-ops, so WASI
+itself was not exercised. A browser or language-server host needs only
+`unknown-unknown`.
+
+Check time, Bun 1.4.4, median of 100 runs after 20 warm-ups, microseconds per
+check including JSON → UTF-8 → wasm memory → result decode: 12 to 29 (o3),
+13 to 37 (o3-lto), 16 to 30 (oz-strip) on the small fixtures; worst case
+witness-permutation-a/b 44 / 28 (o3). The JavaScript mock takes 5 to 17 µs on a
+pre-parsed object, so that is not a like-for-like comparison. Compile and
+instantiate (o3, synchronous): median 2.7 to 3.4 ms. One noisy virtual machine,
+Bun only, no browser, and fixtures of at most 3 edges: scaling is unmeasured.
+
+== Reproduced here (2026-12-07)
+
+From this directory, against a trope-checker worktree at `0dceab6`, with the
+shim built from the git pin (rustc 1.97.0, Bun 1.4.4):
+
+* `bun run-all.js`: exit 0; `positive all ok: true` (all 12 WebAssembly builds
+  equal native) and `negative all ok: true`. The `wasm-opt` builds were not
+  rebuilt (binaryen not installed).
+* `bun fuzz.js 3000 <seed>` for seeds 1, 777 and 20261202: mock equals native
+  on 3000 of 3000 each, 0 text round-trip failures.
+* `bun edge-cases.js`: part A reproduces (fixtures 15/15 and round-tripped IR
+  15/15 schema-valid; 17/17 negatives get the verdict their directory names).
+  Part B needs its input documents in `out/edge/`, which the original run
+  generated but did not commit; until they are added here, part B is not
+  reproduced.
+
+== Grammar gaps and proposed fixes
+
+G1 to G4 are fixed in `engine.js`; the owner ruled on G5, G6 and G7 on
+2026-12-02.
+
+G1 `delta` inf / top:: `Attenuated(inf|top)` added; chain order finite < inf < top.
+G2 strings:: quotes and `#` inside tau, predicate and note broke the mock's patterns; now JSON-escaped string literals.
+G3 optional IR keys:: node `label`, use-model `id` and `label` added (`label "..."`, `use X id I label "L"`); a Predicated with no predicate is refused (schema minLength 1).
+G4 duplicated validator:: the front end re-implements arity, FloatingQuality, HC-4 and cycle checks, which can drift. *Ruled:* lower to IR, ask the WebAssembly checker core for structural faults, and map IR paths back to text ranges with a source map.
+G5 identifiers:: the schema allows any non-empty string; the text form allows `[\w-]+` only. *Ruled:* quoted identifiers such as `"n 1"`.
+G6 `present` absent vs `[]`:: conflated by the mock. *Ruled:* `node c : Trope` (absent) differs from `{}` (empty); graph layout goes in a sidecar file keyed by node id.
+G7 floor:: `use n` with no floor lowers to `floor {}`, which the schema rejects while Rust says p-sufficient. *Ruled (G7a):* the parser refuses `use` without a floor. A floor of `merge=Fused` needs a tau in the schema though it means nothing there. *Ruled (G7b):* it needs none; that is a trope-checker schema change, not made yet.
+G8 lossy text → IR → text:: comments, layout and the IR's `$comment` are lost. IR → text → IR is lossless. Graph edits must patch the text (concrete-syntax edits), and the licence header stays as a `#` comment.
+G9 verbosity:: every edge spells three grade lines even for ε. Effect-default sugar is proposed and untested; it must lower deterministically.
+G10 detect profile:: deceptive values are refused by design; a `profile detect` would need them.
+
+== Finding for trope-checker (not changed here)
+
+The Rust core returns a verdict for some schema-invalid documents: an empty
+floor `{}`, a Predicated with an empty predicate, `preserve` with 0 or 2
+inputs, `fuse` with 1 input (p-insufficient, exit 1). It checks edge arity
+nowhere (`dec_edge`). Owner ruling 2026-12-02: investigate first whether any
+caller reaches the core without schema validation, and fix at source only if
+one does. Until then the Trope Studio front end must enforce arity itself.
+
+== Recommendation: GO, on four conditions
+
+. Decide G5, G6 and G7 before the language thread freezes the grammar (done:
+  ruled 2026-12-02).
+. The Rust language server treats `engine.js`, `fuzz.js` and `run-all.js` as
+  the executable oracle and differential test for the Rust front end, and ports
+  the 9000-case fuzz into CI.
+. Structural diagnostics come from the WebAssembly core plus a source map
+  (ruled), not a duplicated validator.
+. Ship the shim from this repository or as a trope-checker release artefact:
+  `unknown-unknown` with `wasm-opt -Oz` is 58 KB raw, 25 KB gzipped.
+
+Not tested: browser or Node timing, a real WASI host, large graphs, the
+effect-default sugar, any language server, graph-editor sync.
