@@ -42,10 +42,10 @@ diagnostics come from that same core plus a source map, so there is no second va
 2026-12-02 from the RSR template. Its lineage is a
 https://claude.ai/artifact/3Z1cWZYzGSn9nmijrA4Cix[mock-up], and an experiment run on
 2026-12-02 whose recorded result is *GO*: all 15 conformance fixtures round-trip
-through the text form, and the WebAssembly core is 58 KB raw and 25 KB gzip. That
-experiment's code is not in this repository; it arrives as a separate draft pull
-request from branch `experiment/text-roundtrip-wasm`. The numbers above are the
-experiment's own report, relayed; this repository has not re-run them.
+through the text form, and the WebAssembly core is 58 KB raw and 25 KB gzip. The
+experiment's code is in this repository under `experiments/text-roundtrip-wasm/`
+(merged 2026-12-07 as pull request #3). The numbers above are the experiment's own
+report, relayed; this repository has not re-run them.
 
 The plan and the owner's rulings are in
 link:docs/status/ROADMAP.adoc[`docs/status/ROADMAP.adoc`].
