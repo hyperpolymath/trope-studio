@@ -12,9 +12,9 @@ RSR template; no editor, parser or language-server code is in this repository ye
 Lineage: the https://claude.ai/artifact/3Z1cWZYzGSn9nmijrA4Cix[mock-up] and an
 experiment on 2026-12-02. Its recorded result is *GO* (all 15 conformance fixtures
 round-trip; the WebAssembly core is 58 KB raw and 25 KB gzip), with conditions. The
-code arrives as a separate draft pull request from branch
-`experiment/text-roundtrip-wasm` (experiment code, a 9000-case fuzz oracle, a wasm
-shim and a report). These figures are the experiment's own, relayed; this repository
+code is in this repository under `experiments/text-roundtrip-wasm/` (experiment code, a
+9000-case fuzz oracle, a wasm shim and a report), merged 2026-12-07 as pull request #3.
+These figures are the experiment's own, relayed; this repository
 has not re-run them.
 
 == Decisions (owner rulings, 2026-12-02)
@@ -37,8 +37,8 @@ has not re-run them.
 
 == Next steps
 
-. Land the experiment as a draft pull request (branch `experiment/text-roundtrip-wasm`).
-  This session did not touch that branch.
+. The experiment landed as pull request #3 (merged 2026-12-07). Nothing under
+  `experiments/` was changed by this update.
 . Owner action: a chora-registry entry for trope-studio. Until then the deed carries no
   `(clade …)` clause.
 . Build threads, none started yet. Suggested model and effort in brackets:
