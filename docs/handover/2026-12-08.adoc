@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= Handover 2026-12-08: trope-studio
+
+Written 2026-12-25 from the merged pull requests, the repository files and the
+experiment's own report. Nothing was re-run for this note; each fact says where it
+comes from. The sibling note for the whole family is in nextgen-particularity,
+`docs/handover/2026-12-08.adoc`.
+
+== State
+
+Phase incubating, maturity experimental (the deed). No editor, parser or language-server
+code exists here. The only code is the experiment under `experiments/text-roundtrip-wasm/`.
+The deed's `(status)` and `(maturity)` are unchanged because nothing since 2026-12-02
+supports a change.
+
+== Pull requests (all merged)
+
+[cols="1,3,3",options="header"]
+|===
+| PR | What | Source of the facts
+
+| #1
+| the RSR template, minted (2026-12-05)
+| PR record
+
+| #4
+| repo-init, deed, README, owner rulings, Rust verification plan; removed the template's interface seam directory and `features/`
+| PR record; the deed
+
+| #3
+| the experiment moved here from an unpushed trope-checker branch. Verdict GO with four conditions. Rerun 2026-12-07 against trope-checker `0dceab6`: round trip 15/15 positive and 17/17 negative, all 12 WebAssembly builds equal native; fuzz 3000/3000 on seeds 1, 777 and 20261202 with 0 text round-trip failures; edge-case output byte-identical to the original transcript. Fuzz seeds were not reproducible before commit `3dd72ff` (random-comparator sort) and are now.
+| PR #3 body; `experiments/text-roundtrip-wasm/README.adoc`. The `wasm-opt` variants were not rebuilt.
+
+| #5
+| declares `experiments/` in the deed's `(variant (paths :added))`, root-allow entry, regenerated map; the FFI string test removed and `tests/proven_suite_test.sh` skips that case by declaration
+| PR #5 body: mint drift check 1 before, 0 after
+
+| #6
+| finishes removing the template's interface seam: `zig` dropped from mise, `lychee` declared, the three Idris2 MANIFEST entries retired (retired, not passing; the Claims table has 0 rows, denominator 0)
+| PR #6 body; `docs/status/PROOF-STATUS.adoc`. It merged with red checks on its last head per the family handover; the `mise.lock` `lychee` entry has no platform checksums
+
+| #7
+| README and ROADMAP say the experiment landed
+| PR record
+|===
+
+== Owner rulings recorded
+
+* Language server in Rust; structural diagnostics from the checker core plus a source map, with no duplicated validator.
+* Grammar: G5 quoted identifiers; G6 absent versus empty `present`, with graph layout in a sidecar file; G7a `use` requires a floor. G7b (a floor of `merge=Fused` needs no tau) is a change in trope-checker, not done there.
+* Rust verification: Creusot with Pearlite is the working verifier; Verus is named and recorded as not yet run (PROOF-POLICY section 1.2). See `docs/status/PROOF-STATUS.adoc`.
+
+== Findings that stay open
+
+* *Core leniency (P1, investigate first).* trope-checker's Rust core returns verdicts for some schema-invalid documents (empty floor, empty predicate, `preserve` with 0 or 2 inputs, `fuse` with 1 input) and checks edge arity nowhere. Ruling: investigate whether any caller reaches the core without schema validation, and fix at source only if one does. Until then this front end must enforce arity itself. Not investigated here.
+* *ABI-5.* `docs/status/PROOF-NEEDS.adoc` still reads "Needed" for the WebAssembly shim's `extern "C"` functions. Nothing is proven or run.
+* *Docs-only quality route.* `just quality` fails because every code check reports N/A for docs (PR #5 body). The owner ruled the fix belongs at source in rsr-template-repo (a documentation-only exemption tied to the deed, with `experiments/` as a declared workspace). Not adopted here yet.
+
+== Owner actions
+
+. GitHub "about": description and topics are still unset. The 2026-12-02 and 2026-12-25 reads show description "Studio front-end for the trope tools" and no topics; the proxy refused writes from the agent. Text to set: description "Text and graph editors for the Trope IR, kept in sync over one model: .trope text, Rust parser and language server, VS Code extension, web playground. Verdicts from trope-checker compiled to WebAssembly."; topics trope-ir, editor, lsp, vscode-extension, webassembly, formal-verification, trope-particularity.
+. chora-registry entry for trope-studio, then a `(clade ...)` clause if wanted.
+. Re-sign the commits if verification by the owner's key is required (the agent's were not signed with it).
+. `mise lock` with a current mise for the `lychee` platform checksums.
+. Apply the G7b change in trope-checker.
+
+== Next steps
+
+Build threads 0 to 7 are listed in `docs/status/ROADMAP.adoc` and none has started.
+
+== Not done
+
+No wiki pages: no `.wiki` repository is attached to the session, and BerryWiki was not used.

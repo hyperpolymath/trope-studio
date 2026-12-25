@@ -37,6 +37,8 @@ has not re-run them.
 
 == Next steps
 
+A dated handover is in `docs/handover/2026-12-08.adoc`.
+
 . The experiment landed as pull request #3 (merged 2026-12-07). Nothing under
   `experiments/` was changed by this update.
 . Owner action: a chora-registry entry for trope-studio. Until then the deed carries no
