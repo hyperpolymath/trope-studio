@@ -108,17 +108,17 @@ canonical tools, run from a standards checkout (`STANDARDS_DIR`), and skip
 with a notice when none is present. k9iser is retired estate-wide: contracts
 are authored to `1-formats/k9/spec/K9-CONTRACT-SPEC.adoc`, never generated.
 
-== `ci-gate.yml` publishes the `CI/gate` status (interim)
+== `ci-gate.yml` publishes the `CI / gate` status (interim)
 
 `ci-gate.yml` is a thin caller of the reusable of the same name in
-hyperpolymath/proven-cicd-and-workflows. It emits the commit status `CI/gate`,
+hyperpolymath/proven-cicd-and-workflows. It emits the commit status `CI / gate`,
 which the Branch-Floor ruleset requires. It is a commit status, not a check run,
 because a reusable's check-run name is `<caller job> / <job>` and can never equal
-`CI/gate`.
+`CI / gate`.
 
 * It starts on `pull_request` (job `gate-pr`, same-repository branches only: a
   fork's or Dependabot's token cannot write statuses) so the pull request that
-  adds or changes the gate gets `CI/gate` itself and waits, within a bounded
+  adds or changes the gate gets `CI / gate` itself and waits, within a bounded
   budget, for the checks the profile names. `gate-pr` runs from the pull
   request's own branch, so the tamper guard below is what makes an edit to the
   gate visible.
@@ -151,7 +151,7 @@ after the newest commit, and only a repository admin's label counts.
   "Tamper guard", states the limit.
 * The guard has a fixed set of protected paths in the suite's script; the caller
   takes no `paths` input. In this repository
-  `.machine_readable/required-contexts-allow.txt` (the `CI/gate => status:` mapping)
+  `.machine_readable/required-contexts-allow.txt` (the `CI / gate => status:` mapping)
   is not in that set, so a change to it is not flagged by the guard.
 * It is onboarded in `actions.lock` like `ci-gate.yml` (its own workflow key, the
   same leaf record for the suite). It is not yet a required context; listing

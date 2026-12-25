@@ -26,9 +26,9 @@ jobs:
       contents: read
       pull-requests: read
       checks: read
-    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@7fbff5ee3464adf05626761413923c84a7495b43 # cicd-suite ci-gate
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@7228d7b0e70d5f34cd590be4c5f19624c240dffc # cicd-suite ci-gate
     with:
-      context: "CI/gate"
+      context: "CI / gate"
 
   gate-pr:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
@@ -38,6 +38,6 @@ jobs:
       contents: read
       pull-requests: read
       checks: read
-    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@7fbff5ee3464adf05626761413923c84a7495b43 # cicd-suite ci-gate
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@7228d7b0e70d5f34cd590be4c5f19624c240dffc # cicd-suite ci-gate
     with:
-      context: "CI/gate"
+      context: "CI / gate"
