@@ -6,7 +6,6 @@ workflows:
     '.github/workflows/actions-lock-verify.yml': []
     '.github/workflows/build-notification.yml':
         - 'actions/checkout@v7.0.1'
-    '.github/workflows/ci-gate-tamper-guard-caller.yml': []
     '.github/workflows/ci-gate.yml': []
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
