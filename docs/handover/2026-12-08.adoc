@@ -25,7 +25,7 @@ supports a change.
 | PR record
 
 | #4
-| repo-init, deed, README, owner rulings, Rust verification plan; removed the template's `src/interface/` and `features/`
+| repo-init, deed, README, owner rulings, Rust verification plan; removed the template's interface seam directory and `features/`
 | PR record; the deed
 
 | #3
