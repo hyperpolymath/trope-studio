@@ -87,7 +87,7 @@ predecessors did.
 
 | `.shellcheckrc`
 | yes
-| -
+| one declared shellcheck config for the whole repo (template root-allow entry)
 
 | `.uuid-v8-exempt`
 | optional
@@ -115,7 +115,7 @@ predecessors did.
 
 | `EXPLAINME.adoc`
 | yes
-| -
+| engineering guide, published at the repository root (template root-allow entry)
 
 | `Justfile`
 | yes

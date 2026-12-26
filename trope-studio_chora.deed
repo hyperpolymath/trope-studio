@@ -1141,6 +1141,7 @@
         "docs/handover/2026-12-08.adoc"
         "experiments/")
       :removed (".machine_readable/ai/PLACEHOLDERS.adoc"
+        ".machine_readable/configs/eclexiaiser.toml"
         "archetypes/"
         "build/docs-seed/"
         "build/templates/"
@@ -1158,7 +1159,6 @@
         ".github/workflows/release.yml"
         ".github/workflows/sonarqube.yml"
         ".machine_readable/coaptation/receipts/latest.toml"
-        ".machine_readable/configs/eclexiaiser.toml"
         ".machine_readable/contractiles/Justfile"
         ".machine_readable/descriptiles/provisioning_praxis.deed"
         ".machine_readable/root-allow.txt"

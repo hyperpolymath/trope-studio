@@ -450,8 +450,7 @@ assert_rc 0 'lock-sync-fix repairs Dependabot lock drift' bash "$REPO_ROOT/tests
 # (variant (paths :removed …)); only that declaration skips the case, loudly.
 # A missing module without the declaration is a failure, never a silent skip.
 ffi_declared_removed() {
-  grep -E '^[[:space:]]*:removed[[:space:]]*\(' "$REPO_ROOT"/*_chora.deed 2>/dev/null \
-    | grep -qE '"src/interface/"'
+  bash "$REPO_ROOT/scripts/interface-pruned.sh" "$REPO_ROOT" >/dev/null 2>&1
 }
 if [ ! -d "$REPO_ROOT/src/interface/ffi" ] && ffi_declared_removed; then
   echo "  SKIP: FFI string ownership and sentinel regressions: src/interface/ is declared removed in the deed's (variant (paths :removed))"
