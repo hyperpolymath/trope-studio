@@ -1128,16 +1128,55 @@
     :last-updated "2026-12-02"
     :parent "hyperpolymath/rsr-template-repo"
     ; template tip at mint
-    :parent-pin "6e7762f40d4ece866922f071a9764cb565976262"
+    :parent-pin "a0f1e1d7217c36bec09711f297db3fbd0aff10a9"
     :role "minted-repo"
     :stack "unspecified"
     :direction "generated-from-core"
     (normalise :rules "action-pins self-name")
-    ; Files a minted repo owns from birth are (paths :diverged …).
+    ; Files a minted repo owns from birth are (paths :diverged …). New
+    ; entries are derived by scripts/check-mint-drift.sh --emit-paths from a
+    ; replay of the mint; :diverged-pending-upstream is a judgement, not derived.
     (paths
-      :added ("experiments/")
-      :removed ("archetypes/" "build/docs-seed/" "build/templates/" "rsr-template-repo_chora.deed" ".machine_readable/ai/PLACEHOLDERS.adoc" "src/interface/" "features/" "tests/ffi_strings_test.sh")
-      :diverged ("trope-studio_chora.deed" ".machine_readable/root-allow.txt" "tests/proven_suite_test.sh" "docs/status/ROADMAP.adoc" "docs/status/PROOF-STATUS.adoc" ".machine_readable/coaptation/receipts/latest.toml" "CLAUDE.md" "docs/architecture/REPOSITORY-MAP.adoc" ".github/workflows/actions.lock" ".github/workflows/release.yml" "README.adoc")))
+      :added ("LICENSE.adoc"
+        "docs/handover/2026-12-08.adoc"
+        "experiments/")
+      :removed (".machine_readable/ai/PLACEHOLDERS.adoc"
+        "archetypes/"
+        "build/docs-seed/"
+        "build/templates/"
+        "features/"
+        "rsr-template-repo_chora.deed"
+        "src/interface/"
+        "tests/ffi_strings_test.sh")
+      :diverged (".clinerules"
+        ".github/copilot-instructions.md"
+        ".github/pull_request_template.md"
+        ".github/rulesets/README.adoc"
+        ".github/workflows/actions.lock"
+        ".github/workflows/e2e.yml.template"
+        ".github/workflows/pages.yml"
+        ".github/workflows/release.yml"
+        ".github/workflows/sonarqube.yml"
+        ".machine_readable/coaptation/receipts/latest.toml"
+        ".machine_readable/configs/eclexiaiser.toml"
+        ".machine_readable/contractiles/Justfile"
+        ".machine_readable/descriptiles/provisioning_praxis.deed"
+        ".machine_readable/root-allow.txt"
+        "CLAUDE.md"
+        "Justfile"
+        "README.adoc"
+        "docs/architecture/REPOSITORY-MAP.adoc"
+        "docs/status/PROOF-NEEDS.adoc"
+        "docs/status/PROOF-STATUS.adoc"
+        "docs/status/ROADMAP.adoc"
+        "docs/status/TEST-NEEDS.adoc"
+        "mise.lock"
+        "mise.toml"
+        "tests/proven_suite_test.sh"
+        "trope-studio_chora.deed"
+        "verification/proofs/README.adoc"
+        "verification/proofs/agda/MANIFEST"
+        "verification/proofs/idris2/MANIFEST")))
   ; provenance — what this repo was minted FROM. Written once, at mint,
   ; by build/just/repo-init.just. Tools that want "what is this repo" read
   ; the rest of the deed; tools that want "where did it come from" read this.
@@ -1145,8 +1184,8 @@
     :minted-at "2026-12-02"
     :template-repo "hyperpolymath/rsr-template-repo"
     :template-branch "main"
-    :template-commit "6e7762f40d4ece866922f071a9764cb565976262"
-    :template-tree "6c3add6a33e88835dd3608b3b5b005cd603eb932"
+    :template-commit "a0f1e1d7217c36bec09711f297db3fbd0aff10a9"
+    :template-tree "4ceca732b2f2076a1f0f3d59a9b9ce4758971732"
     ; minted from a minted repo: its own work since its mint was carried across
     :derived-from "hyperpolymath/trope-studio"
     :derived-from-tree "e527721df0a78d32b36fe50ccf1fedb9a6961a90"
@@ -1195,4 +1234,19 @@
     :archetype ""
     :package-uuid ""
     :mint-date "2026-12-02")
+  ; ci-gate: the checks the suite's CI / gate waits for in this repository. Equal to the suite profile
+  ; profiles/ci-gate/hyperpolymath/trope-studio.json at the pinned commit (checked by scripts/ci-gate-drift.sh).
+  ; Copied from that profile; change the suite profile first, then the pin and this clause together.
+  (ci-gate
+    (check :job "🔴 GATE: Empty-linter (invisible characters)" :workflow ".github/workflows/dogfood-gate.yml")
+    (check :job "🔴 GATE: Empty-linter (invisible characters)" :workflow ".github/workflows/empty-linter.yml")
+    (check :job "estate-rules" :workflow ".github/workflows/estate-rules.yml")
+    (check :job "Estate Governance Policy" :workflow ".github/workflows/governance.yml")
+    (check :job "actions.lock is in sync with the workflow YAML" :workflow ".github/workflows/lock-sync-gate.yml")
+    (check :job "Central Estate CI/CD Audit" :workflow ".github/workflows/main-estate-audit.yml")
+    (check :job "openssf-compliance" :workflow ".github/workflows/ossf-best-practices.yml")
+    (check :job "Proven 3-outcome test & bench suite" :workflow ".github/workflows/proven-tests.yml")
+    (check :job "scan / gitleaks" :workflow ".github/workflows/secret-scanner.yml")
+    (check :job "scan / shell-secrets" :workflow ".github/workflows/secret-scanner.yml")
+    (check :job "Squabble CI chains & required-context gate" :workflow ".github/workflows/squabble.yml"))
 )

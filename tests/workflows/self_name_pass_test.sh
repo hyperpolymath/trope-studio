@@ -30,7 +30,7 @@ grep -qE 'TEMPLATE_REPO=.*Justfile' "$recipe" \
   || { echo "FAIL: repo-init does not read TEMPLATE_REPO from the Justfile" >&2; exit 1; }
 grep -qE 'TEMPLATE_SLUG="\$\{TEMPLATE_OWNER\}/\$\{TEMPLATE_REPO\}"' "$recipe" \
   || { echo "FAIL: repo-init does not compose TEMPLATE_SLUG" >&2; exit 1; }
-grep -qE 'PARENT_SLUG="\$TEMPLATE_SLUG"' "$recipe" \
+grep -qE "PARENT_SLUG=\"\\\$TEMPLATE_SLUG\"" "$recipe" \
   || { echo "FAIL: repo-init does not record the derived parent in provenance" >&2; exit 1; }
 # Outside comments, no code line may
 # name the original template or a deed file: each such line was a mint that
@@ -69,6 +69,16 @@ check ':id #u8"repo-document:github.com/hyperpolymath/rsr-template-repo#placehol
 # Provenance and detector lines are left alone.
 check ':instantiated-from "hyperpolymath/rsr-template-repo"' ':instantiated-from "hyperpolymath/rsr-template-repo"'
 check ':reject-if-contains ("rsr-template-repo")' ':reject-if-contains ("rsr-template-repo")'
+# Deliberate references to the template survive in every spelling a lineage
+# line takes, capitalised prose and AsciiDoc included (work-queue's mint
+# rewrote these to its own name, erasing where it came from).
+check 'Minted from rsr-template-repo at commit abc.' 'Minted from rsr-template-repo at commit abc.'
+check 'Created from https://github.com/hyperpolymath/rsr-template-repo' 'Created from https://github.com/hyperpolymath/rsr-template-repo'
+check 'Lineage: rsr-template-repo' 'Lineage: rsr-template-repo'
+check '* Parent: https://github.com/hyperpolymath/rsr-template-repo' '* Parent: https://github.com/hyperpolymath/rsr-template-repo'
+check ':template-repo "hyperpolymath/rsr-template-repo"' ':template-repo "hyperpolymath/rsr-template-repo"'
+# Negative control: a line that is NOT provenance is still rewritten.
+check 'Run rsr-template-repo tooling' 'Run mint-check tooling'
 # The deed-validate message names the template as the deed's upstream source.
 check 'Copy it from the upstream template, [rsr-template-repo](https://github.com/hyperpolymath/rsr-template-repo).' \
       'Copy it from the upstream template, [rsr-template-repo](https://github.com/hyperpolymath/rsr-template-repo).'
@@ -138,7 +148,7 @@ check 'app handles __TEMPLATE_NAME__ and __TEMPLATE_SLUG__ text' 'new handles __
 # three identity lines; estate dependencies under the old owner stay.
 oprog=$(grep -m1 -E '^ +SELF_OWNER_SED="' "$recipe") \
   || { echo "FAIL: no SELF_OWNER_SED line in $recipe" >&2; exit 1; }
-grep -qE '^ +sed -i -E "\$SELF_OWNER_SED" Justfile sonar-project.properties$' "$recipe" \
+grep -qE "^ +sed -i -E \"\\\$SELF_OWNER_SED\" Justfile sonar-project.properties\$" "$recipe" \
   || { echo "FAIL: the self-owner pass does not apply SELF_OWNER_SED" >&2; exit 1; }
 printf '%s\n' "$oprog" > "$rule_script"
 sed_rhs() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }

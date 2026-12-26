@@ -364,11 +364,12 @@ repo-init archetype="":
     # Derive the default for a DNS hostname and bare TOML service key, not
     # only an OCI image name: Julia dots and slug underscores need hyphens.
     # Explicit service answers still go through the validator unchanged.
+    # scripts/image-name.sh is the one definition of the rule; container.just's
+    # `image` calls it too.
+    DEFAULT_SERVICE_NAME="$(bash scripts/image-name.sh "$REPO")" \
+        || { echo "ERROR: mint aborted before writing anything: scripts/image-name.sh failed." >&2; exit 1; }
     # tr, not the Bash 4 case-conversion expansion: macOS ships Bash 3.2.
-    _repo_lc="$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')"
     _owner_lc="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
-    DEFAULT_SERVICE_NAME="$_repo_lc"
-    DEFAULT_SERVICE_NAME="${DEFAULT_SERVICE_NAME//[._]/-}"
     if [ -d "build/container" ]; then
         echo ""
         echo "── Container configuration (optional) ─────────"
@@ -453,6 +454,9 @@ repo-init archetype="":
     [ -n "$AUTHOR_ORG" ] && echo "  Organization: $AUTHOR_ORG"
     [ -n "$AUTHOR_ORCID" ] && echo "  ORCID:       $AUTHOR_ORCID"
     echo "  Forge:       $FORGE"
+    if [ -d build/container ]; then
+        echo "  Container:   $REGISTRY/$SERVICE_NAME (port $PORT)"
+    fi
     echo "  Year:        $CURRENT_YEAR"
     echo "────────────────────────────────────────────────"
     echo ""
@@ -485,7 +489,7 @@ repo-init archetype="":
     # The self-name rule, defined once: used by the self-name pass below and
     # handed to scripts/chain-mint.sh, so a chain mint renames the parent by
     # exactly the same rule (passed as data, never re-read from the recipe).
-    SELF_PROV='instantiated-from|parent|upstream|chain =|lineage|minted from|created from|Template: |reject-if-contains'
+    SELF_PROV='instantiated-from|parent|Parent:|upstream|chain =|lineage|Lineage|minted from|Minted from|created from|Created from|Template: |:template-repo|reject-if-contains'
     # The template's name and slug are LITERAL text, not patterns: a Julia
     # mint's parent may be <Name>.jl, and `.` in a sed pattern matches any
     # character. Escaped inline so self_name_pass_test.sh can evaluate this
@@ -867,6 +871,28 @@ repo-init archetype="":
         while IFS= read -r _pruned; do
             [ -n "$_pruned" ] && MINT_REMOVES+=("$_pruned")
         done < <(bash scripts/prune-archetype-modules.sh "archetypes/${ARCHETYPE}" .)
+        # A pruned source tree no longer has modules to compile. Remove only
+        # the manifest rows whose module the prune removed: a row's module is
+        # <source-root>/<module>, and it goes when that path is a removed path
+        # or lies under a removed directory. Missing sources elsewhere must
+        # still fail. (The docs archetype also removes the sample ABI proofs
+        # under verification/proofs/idris2/, not only src/interface/.)
+        proof_manifest=verification/proofs/idris2/MANIFEST
+        if [ -f "$proof_manifest" ]; then
+            printf '%s\n' "${MINT_REMOVES[@]}" | awk -F '|' '
+                NR == FNR { r = $0; sub(/\/+$/, "", r); if (r != "") R[++n] = r; next }
+                { p = $1 "/" $2; for (i = 1; i <= n; i++) if (p == R[i] || index(p, R[i] "/") == 1) next; print }
+            ' - "$proof_manifest" > "$proof_manifest.tmp"
+            mv "$proof_manifest.tmp" "$proof_manifest"
+        fi
+        # The proof records list those sample proofs as obligations. A row whose
+        # file the prune removed is retired, not left claiming a file that is gone
+        # (and not deleted, which would hide that the module existed).
+        for _proof_doc in docs/status/PROOF-NEEDS.adoc docs/status/PROOF-STATUS.adoc; do
+            [ -f "$_proof_doc" ] || continue
+            _retired="$(bash scripts/retire-removed-proof-rows.sh "$_proof_doc" "${MINT_REMOVES[@]}")"
+            [ "$_retired" = 0 ] || echo "  proofs:     retired ${_retired} row(s) of ${_proof_doc} (their files were removed at mint)"
+        done
         echo "  pruned: archetypes/${ARCHETYPE}/prune.txt applied"
     fi
     # The README ships the Idris2-ABI and Zig-FFI badges because the spine carries
@@ -877,6 +903,27 @@ repo-init archetype="":
     if [ ! -d src/interface ]; then
         sed -i -e '/img\.shields\.io\/badge\/Idris-Inside-/d' \
                -e '/img\.shields\.io\/badge\/Zig-Zero--overhead-/d' README.adoc 2>/dev/null || true
+        # The same holds for the prose that claims or names the seam (README, agent
+        # instructions, PR template, comments). Removed by exact, listed sites; a stale
+        # site stops the mint (scripts/drop-pruned-seam-claims.sh).
+        # It also removes the pages that exist only to document the seam, and prints their
+        # paths: they are declared removed, as the seam itself is.
+        while IFS= read -r _seam_page; do
+            [ -n "$_seam_page" ] && MINT_REMOVES+=("$_seam_page")
+        done < <(bash scripts/drop-pruned-seam-claims.sh .)
+        # The energy/carbon manifest budgets functions sourced from the Zig FFI. Entries whose
+        # source is gone are dropped; with none left the manifest is invalid for the estate's
+        # own validator (it requires one), so it is removed and declared.
+        _eclex=.machine_readable/configs/eclexiaiser.toml
+        if [ -f "$_eclex" ]; then
+            _eclex_out="$(bash scripts/prune-eclexiaiser-sources.sh "$_eclex")"
+            if [ "$_eclex_out" = removed ]; then
+                MINT_REMOVES+=("$_eclex")
+                echo "  eclexiaiser: $_eclex named only removed sources; removed"
+            elif [ "$_eclex_out" = edited ]; then
+                echo "  eclexiaiser: dropped the functions whose source was removed from $_eclex"
+            fi
+        fi
     fi
 
     # Seed docs/ from the documentation seed, BEFORE substitution so the seed's
@@ -990,8 +1037,13 @@ repo-init archetype="":
     #   grep -rn UNASSIGNED . — to find what still needs you
     # (Brace tokens are spelled via ${LB}/${RB} throughout this recipe: just
     #  interpolates literal double braces even inside comments.)
+    # Archetype substitutions above take precedence over the standard entry points.
+    SED_ARGS+=(
+        -e "s|${LB}BUILD_CMD${RB}|just build|g"
+        -e "s|${LB}TEST_CMD${RB}|just test|g"
+    )
     for tok in PROJECT_KIND PROJECT_DOMAIN PROJECT_UNIQUE_STRENGTH \
-               TARGET_AUDIENCE LANG_STACK BUILD_CMD TEST_CMD MUST_INVARIANTS \
+               TARGET_AUDIENCE LANG_STACK MUST_INVARIANTS \
                PACKAGE_NAME DEPS BUILD_OUTPUT_PATH MAIN_FUNCTION; do
         SED_ARGS+=(-e "s|${LB}${tok}${RB}|UNASSIGNED|g")
     done
@@ -1054,15 +1106,18 @@ repo-init archetype="":
     if [ -z "$AUTHOR_ORCID" ]; then
         sed -i "/orcid\.org\/${LB}AUTHOR_ORCID${RB}/d" CITATION.cff 2>/dev/null || true
     fi
-    # A .mailmap exists to map an alternate address onto the canonical one.
-    # With no alternate address there is nothing to map, and the sole entry
-    # would keep an unfilled alt-email token in the angle brackets, which is a
-    # malformed mailmap rather than a harmless leftover.
-    # git reads .mailmap from the WORKTREE ROOT only (or via mailmap.file /
-    # mailmap.blob, which nothing here configures). The copy that used to live
-    # under .github/ was therefore inert and was never filled.
-    if [ -z "$AUTHOR_EMAIL_ALT" ]; then
-        printf '# No alternate author address to map.\n' > .mailmap
+    # Only GitHub.com serves the raw-content URL shipped by the template.
+    # Other forges may publish an optional Canonical field at deployment.
+    if [ "$FORGE" != github.com ] && [ -f www/.well-known/security.txt ]; then
+        sed -i "\|^Canonical: https://raw[.]githubusercontent[.]com/${LB}OWNER${RB}/|d" www/.well-known/security.txt
+    fi
+
+    # Preserve the template's maintainer and bot mappings in every child.
+    if [ -n "$AUTHOR_EMAIL_ALT" ]; then
+        mapping="$AUTHOR <$AUTHOR_EMAIL> <$AUTHOR_EMAIL_ALT>"
+        if ! grep -Fqx -- "$mapping" .mailmap; then
+            printf '%s\n' "$mapping" >> .mailmap
+        fi
     fi
 
     # Replace in all text files (skip .git, LICENSE text, and binaries)
@@ -1109,6 +1164,20 @@ repo-init archetype="":
     # two seds that named rsr-template-repo_chora.deed silently no-opped there.
     DEED_IN="$(bash scripts/deed-field.sh --find .)" \
         || { echo "Error: the tree must carry exactly one *_chora.deed at its root."; exit 1; }
+    # Documents the deed registers as `:removed-at-mint #t` are template-only
+    # pages (PLACEHOLDERS.adoc). The mint deletes them itself, with the other
+    # template-only paths below, and records them in (variant (paths :removed)).
+    # It used to tell the user to `rm` one by hand AFTER the mint, which changed
+    # docs/architecture/REPOSITORY-MAP.adoc under a map the mint had already
+    # written, so estate-rules failed on a fresh repo's first PR
+    # (consent-aware-inspector#1). Invariant for any form that emits a repo: no
+    # generated file is left stale (docs/status/ROADMAP.adoc, Scaffoldia).
+    MINT_DOC_REMOVES=()
+    while IFS= read -r _gone; do
+        [ -n "$_gone" ] || continue
+        MINT_DOC_REMOVES+=("$_gone")
+        MINT_REMOVES+=("$_gone")
+    done < <(bash scripts/deed-removed-at-mint.sh "$DEED_IN")
     sed -i -e "s|\[YOUR-REPO-NAME\]|$(sed_rhs "${PROJECT_NAME}")|g" -e "s|\[YOUR-NAME/ORG\]|$(sed_rhs "${OWNER}")|g" "$DEED_IN"
 
     # --- Instruction-block pass --------------------------------------------
@@ -1178,8 +1247,8 @@ repo-init archetype="":
     # such references (`resource-algebra#209` for the deed-clause migration)
     # after its mint on 2026-10-14. tests/workflows/self_name_pass_test.sh
     # runs these two lines on fixtures.
-    if [ "$REPO" != "$TEMPLATE_REPO" ]; then
-        SELF_PROV='instantiated-from|parent|upstream|chain =|lineage|minted from|created from|Template: |reject-if-contains'
+    if [ "$REPO" != "$TEMPLATE_REPO" ] || [ "$OWNER" != "$TEMPLATE_OWNER" ]; then
+        SELF_PROV='instantiated-from|parent|Parent:|upstream|chain =|lineage|Lineage|minted from|Minted from|created from|Created from|Template: |:template-repo|reject-if-contains'
         # The template's name and slug are LITERAL text, not patterns: a Julia
         # mint's parent may be <Name>.jl, and `.` in a sed pattern matches any
         # character. Escaped inline so self_name_pass_test.sh can evaluate this
@@ -1307,6 +1376,10 @@ repo-init archetype="":
         # The template's journal is not the child's: install the stub.
         mkdir -p docs/status
         cp build/templates/ROADMAP.adoc.in docs/status/ROADMAP.adoc
+        # Likewise the template's test inventory: it describes the template's own modules and
+        # claims a CRG grade, none of which is this repository's. Install an empty, child-owned
+        # stub that claims nothing (owner ruling 2026-12-08).
+        cp build/templates/TEST-NEEDS.adoc.in docs/status/TEST-NEEDS.adoc
         rm -rf build/templates          # template-only; not part of your repo
         echo "  uuid:  $REPO_UUID"
         echo "         (the chora id: UUIDv8 of the birth path ${FORGE}/${OWNER}/${REPO},"
@@ -1524,7 +1597,7 @@ repo-init archetype="":
         [ "${DEED_IN#./}" = "${REPO}_chora.deed" ] || _removed+=("${DEED_IN#./}")
         _list added; echo
         _list removed "${_removed[@]}"; echo
-        _list diverged "${REPO}_chora.deed" docs/status/ROADMAP.adoc CLAUDE.md docs/architecture/REPOSITORY-MAP.adoc; echo "))"
+        _list diverged "${REPO}_chora.deed" docs/status/ROADMAP.adoc docs/status/TEST-NEEDS.adoc CLAUDE.md docs/architecture/REPOSITORY-MAP.adoc; echo "))"
     } | put_clause variant
     if [ "$PARENT_PIN" = "UNASSIGNED" ]; then
         echo "  provenance: $DEED_OUT (variant) — parent-pin UNASSIGNED (offline?)"
@@ -1646,6 +1719,16 @@ repo-init archetype="":
     # (same reason build/templates is removed above).
     rm -rf archetypes
     rm -rf build/docs-seed          # template-only; its content now lives in docs/
+    for _gone in ${MINT_DOC_REMOVES[@]+"${MINT_DOC_REMOVES[@]}"}; do
+        rm -f -- "$_gone"
+        # The README document index describes the files the child ships.
+        if [ -f README.adoc ]; then
+            awk -v prefix="* link:$_gone[" 'index($0, prefix) != 1' README.adoc > README.adoc.mint
+            cat README.adoc.mint > README.adoc
+            rm -f README.adoc.mint
+        fi
+        echo "  removed:     $_gone (deed :removed-at-mint #t)"
+    done
     # Its SD022 exemption goes with it: a child keeping an exemption for a path
     # it does not have fails check-hypatia-ignore.sh (stale exemption). The
     # block runs from its section header to the entry, plus the blank after.
@@ -1772,6 +1855,32 @@ repo-init archetype="":
         }
     fi
 
+    # ── Shell is tooling, not product: declare it (owner ruling 2026-12-07) ──
+    # The scripts a repository carries to build, test and check itself are DECLARED in
+    # provisioning_praxis.deed as a (tooling ...) clause, and `just quality` runs bash -n and
+    # shellcheck (js: a bun syntax check) on every one of them, for every archetype, never
+    # skipped. The declaration is also what keeps a `:archetype "docs"` repository docs-only
+    # while it carries shell: the whole-tree scan excludes exactly the files tooling matches.
+    #
+    # Written HERE, after the archetype prune and the overlay (a declared path that matches no
+    # file is stale and fails quality, so the clause names only what is on disk now), and before
+    # the variant declaration below, which then covers the write. A deed that already declares
+    # (tooling ...) is kept as the owner wrote it. scripts/tooling-default.sh --uncovered lists
+    # any shell/js the clause does not cover.
+    if [ -f scripts/tooling-default.sh ] && [ -f .machine_readable/descriptiles/provisioning_praxis.deed ]; then
+        echo ""
+        echo "── Tooling ──────────────────────────────────────"
+        bash scripts/tooling-default.sh --into .machine_readable/descriptiles/provisioning_praxis.deed . || {
+            echo "ERROR: the (tooling ...) clause could not be written to provisioning_praxis.deed."
+            exit 1
+        }
+        _uncovered="$(bash scripts/tooling-default.sh --uncovered .)"
+        if [ -n "$_uncovered" ]; then
+            echo "  NOTE: shell/js outside the declared tooling paths (declare it, or it counts as product code):"
+            printf '%s\n' "$_uncovered" | sed 's/^/        /'
+        fi
+    fi
+
     # ── What this work tree held before the mint ────────────────────────────
     # Declared here, after every step that moves or deletes files, as exactly
     # what this tree now differs by from the replay taken before the first write
@@ -1782,7 +1891,7 @@ repo-init archetype="":
     # already. Written into the (variant (paths)) lists by awk, which takes the
     # paths as data and escapes \ and " in deed strings.
     if [ -n "$_REPLAY" ]; then
-        _owned=("${REPO}_chora.deed" docs/status/ROADMAP.adoc CLAUDE.md docs/architecture/REPOSITORY-MAP.adoc)
+        _owned=("${REPO}_chora.deed" docs/status/ROADMAP.adoc docs/status/TEST-NEEDS.adoc CLAUDE.md docs/architecture/REPOSITORY-MAP.adoc)
         _is_owned() { local _o; for _o in "${_owned[@]}"; do [ "$1" = "$_o" ] && return 0; done; return 1; }
         # _files DIR — DIR's own files, one per line (tracked, or untracked and not
         # ignored), as the drift gate lists them. This tree is read under its own
@@ -1838,7 +1947,7 @@ repo-init archetype="":
             /^      :removed \(/  { $0 = extend($0, R) }
             /^      :diverged \(/ { $0 = extend($0, D) }
             { print }
-        ' "$DEED_OUT" > "$_pml/deed" && cat "$_pml/deed" > "$DEED_OUT"
+        ' "$DEED_OUT" | bash scripts/deed-wrap-lines.sh > "$_pml/deed" && cat "$_pml/deed" > "$DEED_OUT"
         echo "  pre-mint: $(wc -l < "$_pml/a") added, $(wc -l < "$_pml/d") diverged, $(wc -l < "$_pml/r") removed;"
         echo "            declared in $DEED_OUT (variant (paths)) as this repo's own"
         rm -rf "$_pml" "$(dirname "$_REPLAY")"
@@ -2045,10 +2154,46 @@ repo-init archetype="":
     echo "Running OpenSSF compliance verification..."
     just verify
 
+    # ── CI-gate profile (owner ruling 2026-12-01, "Mint emits both") ─────────
+    # A repository's required-check list lives in two places kept equal by a
+    # drift gate: the `(ci-gate …)` clause of its deed, and the suite profile
+    # profiles/ci-gate/<owner>/<repo>.json in hyperpolymath/proven-cicd-and-
+    # workflows, which the suite's reusable ci-gate.yml reads at the commit pinned
+    # in .github/workflows/ci-gate.yml. The deed already carries the TEMPLATE'S
+    # own clause: the mint copies the tree as it stands and nothing above
+    # strips or rewrites a clause by name, so the new repo starts with the
+    # template's checks. This step asserts that, then writes the matching
+    # profile to the UNTRACKED, gitignored build/ci-gate-profile/<owner>/<repo>.json
+    # through scripts/ci-gate-drift.sh emit, which runs deed_lint.js
+    # --ci-gate-profile (the one emitter Scaffoldia must also call) and
+    # validates the file. The mint never touches the suite: a person submits
+    # the file, and until it is merged and the pin bumped CI / gate fails closed.
+    # Runs after the replay exit above: the profile is derived and untracked, so
+    # the drift replay (scripts/check-mint-drift.sh) has nothing to diff.
+    # Needs bun, jq and curl, or CI_GATE_DEED_LINT for an offline mint
+    # (scripts/check-mint-tools.sh refuses before anything is written).
+    echo ""
+    echo "── CI gate profile ──────────────────────────────"
+    if ! bash scripts/deed-field.sh --has "$DEED_OUT" ci-gate; then
+        echo "ERROR: $DEED_OUT carries no (ci-gate …) clause, so there is nothing to emit." >&2
+        echo "       The template's deed has one and the mint copies it as it stands; a" >&2
+        echo "       step that dropped it is the defect. See .github/workflows/README.adoc." >&2
+        exit 1
+    fi
+    if ! CI_GATE_REPOSITORY="${OWNER}/${REPO}" CI_GATE_DEED="$DEED_OUT" \
+            bash scripts/ci-gate-drift.sh emit --out "build/ci-gate-profile/${OWNER}/${REPO}.json"; then
+        echo "ERROR: the CI-gate profile was not written, so the suite has nothing to receive." >&2
+        echo "       Offline? Point CI_GATE_DEED_LINT at a deed_lint.js and re-run:" >&2
+        echo "         CI_GATE_REPOSITORY=${OWNER}/${REPO} bash scripts/ci-gate-drift.sh emit --out build/ci-gate-profile/${OWNER}/${REPO}.json" >&2
+        exit 1
+    fi
+
     echo ""
     echo "Done! Mint complete. Remaining Forge stages (ADR-0003):"
     echo "  1. Review changes: git diff"
-    echo "  2. Remove template cruft: rm .machine_readable/ai/PLACEHOLDERS.adoc"
+    echo "  2. Template-only pages the deed marks :removed-at-mint (PLACEHOLDERS.adoc) are"
+    echo "     already removed, and docs/architecture/REPOSITORY-MAP.adoc regenerated: nothing"
+    echo "     to delete by hand. Re-run 'just repo-map' after any later change to the tree."
     echo "  3. Customize README.adoc; then: grep -rn UNASSIGNED . for what still needs you"
     echo "  4. PROVISION — actually run your build and test commands and watch"
     echo "     them pass (echoed advice is not provisioning)."
@@ -2071,3 +2216,5 @@ repo-init archetype="":
     echo "     this mint from (provenance) and (mint-answers) and diffs the result:"
     echo "       scripts/check-template-conformance.sh"
     echo "       scripts/check-variant-drift.sh <template-checkout>"
+    echo "  9. CI GATE — submit build/ci-gate-profile/${OWNER}/${REPO}.json to the suite (the steps"
+    echo "     are printed above); until it is merged and the pin bumped, CI / gate fails closed."
