@@ -30,7 +30,12 @@
 #      code alone is unsound; for idris2 we require exit 0 AND no `Error:` line.
 #   5. `idris2 --check` also exits 0, with no `Error:`, on a module whose proof
 #      is an unsolved hole (`= ?todo`), verified against 0.7.0 on 2026-11-09.
-#      For idris2 we also require the REPL's `:m` to answer `No holes`.
+#      For idris2 we also require the REPL's `:m` to answer `No holes`. The same
+#      question catches a signature with no definition (`bad : 1 = 2` and
+#      nothing more), which also exits 0 (verified against 0.8.0, 2026-12-24).
+#   6. `bad : 1 = 2; bad = bad` exits 0 and leaves no hole unless the file says
+#      `%default total`. For idris2 we pass --total, and scan-dangerous.sh
+#      refuses `partial` and `covering`, which override it.
 #
 # They share one shape: a null check that emits reassuring text.  If you extend
 # this script, the test to apply is not "does it pass?" but "have I watched it
@@ -75,24 +80,25 @@ MANIFEST_FILE="$PROOF_DIR/MANIFEST"
 #            does lean4: `lean` exits 0 on `sorry`, reporting only a warning.
 #            coqc exits 0, silently, on `Admitted`, so no pattern can catch it;
 #            check_one therefore also runs scripts/scan-dangerous.sh on every
-#            module, for every prover.
+#            module, for every prover. Lean quotes sorry as 'sorry' up to some
+#            4.x release and as `sorry` in 4.35, so the pattern takes either.
 case "$PROVER" in
   idris2) CMD=idris2; EXT=idr;  ERROR_RE='^Error:' ;;
-  lean4)  CMD=lean;   EXT=lean; ERROR_RE="error:|declaration uses 'sorry'" ;;
+  lean4)  CMD=lean;   EXT=lean; ERROR_RE="error:|declaration uses .sorry" ;;
   agda)   CMD=agda;   EXT=agda; ERROR_RE=''        ;;
   coq)    CMD=coqc;   EXT=v;    ERROR_RE=''        ;;
 esac
 
 check_one() {
   # $1 source-root (rel to ROOT), $2 module (rel to source-root).
-  # Sets LAST_OUT to the tool output on failure; returns 0 iff the module compiles and uses no escape hatch in code.
+  # Sets LAST_OUT to the tool output on failure, NOTES to any allowed axioms; returns 0 iff the module compiles and uses no escape hatch in code.
   local root="$1" rel="$2" out rc
   set +e
   case "$PROVER" in
-    idris2) out="$(cd "$ROOT/$root" && idris2 --check "$rel" 2>&1)"; rc=$?
-            # Hole #5: --check accepts unsolved holes (?name). Ask the REPL.
+    idris2) out="$(cd "$ROOT/$root" && idris2 --total --check "$rel" 2>&1)"; rc=$?
+            # Hole #5: --check accepts ?name and a missing definition. Ask the REPL.
             if [ "$rc" -eq 0 ] && ! grep -qE "$ERROR_RE" <<<"$out"; then
-              holes="$(cd "$ROOT/$root" && printf ':m\n:q\n' | idris2 --no-banner "$rel" 2>&1)"
+              holes="$(cd "$ROOT/$root" && printf ':m\n:q\n' | idris2 --total --no-banner "$rel" 2>&1)"
               if ! grep -q 'No holes' <<<"$holes"; then
                 out="$out"$'\n'"Error: unsolved holes: $(grep -o '[0-9]* holes\{0,1\}:.*' <<<"$holes" | head -1)"
               fi
@@ -100,7 +106,7 @@ check_one() {
     lean4)  out="$(cd "$ROOT/$root" && lean          "$rel" 2>&1)"; rc=$? ;;
     # Canonical theory invocation, PROOF-POLICY §2.1 (standards): --safe --without-K
     # --cubical-compatible, with -W error so any warning fails. Suppress NO warning
-    # (no -W noX). Do noI need you to make a picture of a cute girl cartoon lobster ice skater with grade (girl one) who is helping a cute boy hedgehog who obviously has no elegance at all and is looking sympathetically at the hedgehog who is looking really embarrassedt weaken. A module's own OPTIONS pragma could override the
+    # (no -W noX). Do not weaken. A module's own OPTIONS pragma could override the
     # command line (e.g. {-# OPTIONS -W noerror #-}), so a gated module that sets
     # any warning flag (-W / --warning) in a pragma fails before Agda runs. Newlines
     # are joined first: Agda reads them as spaces inside a pragma, so a pragma split
@@ -123,10 +129,36 @@ check_one() {
   if ! out="$(bash "$ROOT/scripts/scan-dangerous.sh" "$root/$rel" 2>&1)"; then
     LAST_OUT="$out"; return 1
   fi
+  # An axiom the repository allows by name is printed, never passed silently.
+  NOTES="$(grep '^  ALLOWED AXIOM' <<<"$out" || true)"
   LAST_OUT=""; return 0
 }
 
 echo "=== $PROVER proof check ==="
+
+# These source roots still exist if someone removes the MANIFEST.
+proof_roots=()
+if [[ -d "$PROOF_DIR" ]]; then proof_roots+=("$PROOF_DIR"); fi
+if [[ "$PROVER" == idris2 ]]; then
+  for dir in src/interface .machine_readable/coaptation/core; do
+    if [[ -d "$dir" ]]; then proof_roots+=("$dir"); fi
+  done
+fi
+if [[ ! -e "$MANIFEST_FILE" && ! -L "$MANIFEST_FILE" ]]; then
+  for dir in "${proof_roots[@]}"; do
+    first="$(find -H "$dir" -name "*.$EXT" -not -path '*/build/*' -print -quit)"
+    if [[ -n "$first" ]]; then
+      echo "FAIL: $first has no MANIFEST. List the proof in $MANIFEST_FILE." >&2
+      exit 1
+    fi
+  done
+  echo "No .$EXT proofs in the conventional roots and no MANIFEST — nothing to check."
+  exit 0
+fi
+if [[ ! -f "$MANIFEST_FILE" || ! -r "$MANIFEST_FILE" ]]; then
+  echo "FAIL: cannot read $MANIFEST_FILE as a regular file." >&2
+  exit 1
+fi
 
 # --- toolchain: absent means FAIL, never skip ---------------------------------
 if ! command -v "$CMD" >/dev/null 2>&1; then
@@ -142,17 +174,6 @@ if ! command -v "$CMD" >/dev/null 2>&1; then
 fi
 "$CMD" --version 2>/dev/null | head -1 || true
 echo
-
-# --- a repo with proofs but no MANIFEST is itself a failure -------------------
-if [ ! -f "$MANIFEST_FILE" ]; then
-  if [ -d "$PROOF_DIR" ] && [ -n "$(find "$PROOF_DIR" -name "*.$EXT" 2>/dev/null)" ]; then
-    echo "FAIL: $PROOF_DIR contains .$EXT proofs but has no MANIFEST." >&2
-    echo "      Create $MANIFEST_FILE listing each as 'gated' or 'quarantine'." >&2
-    exit 1
-  fi
-  echo "no $PROOF_DIR/*.$EXT proofs and no MANIFEST — nothing to check."
-  exit 0
-fi
 
 fails=0
 unexpected_pass=0
@@ -189,9 +210,10 @@ while IFS='|' read -r root rel status note; do
     fails=$((fails + 1))
     continue
   fi
+  NOTES=""
   if check_one "$root" "$rel"; then
     if [ "$status" = gated ]; then
-      echo "PASS"
+      echo "PASS${NOTES:+$'\n'$NOTES}"
     else
       echo "PASS -- UNEXPECTED (quarantined module now compiles)"
       echo "        Promote '$rel' to 'gated' in $MANIFEST_FILE and update docs/status/ROADMAP.adoc."
@@ -216,7 +238,7 @@ echo
 # The scan covers $PROOF_DIR and every source root the MANIFEST names, so a new
 # module beside a gated one outside $PROOF_DIR (src/interface/Abi/, say) is
 # caught too, not only one under verification/proofs/.
-mapfile -t scan_dirs < <({ echo "$PROOF_DIR"; sort -u "$roots_tmp"; } | sed 's#/*$##' | sort -u)
+mapfile -t scan_dirs < <({ printf '%s\n' "${proof_roots[@]}"; sort -u "$roots_tmp"; } | sed 's#/*$##' | sort -u)
 echo "=== manifest coverage (${scan_dirs[*]}) ==="
 listed="$(sed 's#^\./##' "$listed_tmp" | sort -u)"
 found="$(cd "$ROOT" && find -H "${scan_dirs[@]}" -name "*.$EXT" -not -path '*/build/*' -not -path '*/.git/*' 2>/dev/null | sed 's#^\./##' | sort -u)"

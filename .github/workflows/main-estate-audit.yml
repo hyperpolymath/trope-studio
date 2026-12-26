@@ -10,13 +10,16 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  merge_group:
+    types: [checks_requested]
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
 
-# Executes the enforcing gates from hyperpolymath/cicd-suite pinned at a full
+# Executes the enforcing gates from hyperpolymath/proven-cicd-and-workflows (renamed from
+# hyperpolymath/cicd-suite, 2026-11) pinned at a full
 # 40-hex commit SHA without a cross-repository workflow_call (avoiding the
 # GitHub runner 0-job rejection on onboarded cross-repo workflow_call callers).
 jobs:
@@ -35,7 +38,7 @@ jobs:
       - name: Checkout pinned cicd-suite gates
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: hyperpolymath/cicd-suite
+          repository: hyperpolymath/proven-cicd-and-workflows
           ref: bf7dd95cf49733019343ff485c2f45c6b261839c
           path: .cicd-suite-tmp
           persist-credentials: false
@@ -70,11 +73,9 @@ jobs:
           test -f LICENSE.txt || test -f LICENSE || test -f LICENSE.md || test -f LICENSE.adoc
 
           echo "=== cicd-suite: idris2-abi & zig-unified-api-adapter ==="
-          # git grep exits 1 when no tracked .zig file exists, so no guard is needed.
-          if git grep -E 'std\.fs|std\.io' -- '*.zig'; then
-            echo "::error::Zig FFI modules contain prohibited side-effects (std.fs/std.io)"
-            exit 1
-          fi
+          # Scoped to the FFI tree (src/interface/ffi/): an ordinary Zig CLI
+          # elsewhere may do I/O. The script exits 0 when no FFI Zig exists.
+          bash scripts/check-ffi-purity.sh .
           echo "Central Estate CI/CD Audit passed."
 
       # manifest-check, inlined: the pinned cicd-suite action delegates to these

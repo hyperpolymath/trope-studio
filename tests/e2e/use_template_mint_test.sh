@@ -221,7 +221,7 @@ OLDTREE=$(cd "$T" && GIT_INDEX_FILE="$work/old.index" git read-tree "$T_TREE" \
     && GIT_INDEX_FILE="$work/old.index" git write-tree)
 OLD=$(g -C "$T" commit-tree "$OLDTREE" -p "$T_COMMIT" -m "another template tree")
 g -C "$T" branch -q another-tree "$OLD"
-[ -n "$OLD" ] && [ "$OLDTREE" != "$T_TREE" ] || fail 'fixture: could not build another template tree'
+if [ -n "$OLD" ] && [ "$OLDTREE" != "$T_TREE" ]; then :; else fail 'fixture: could not build another template tree'; fi
 AS="$work/asserted"
 use_template "$AS"
 MINT_ENV=(RSR_TEMPLATE_COMMIT="$OLD")
@@ -251,10 +251,16 @@ use_template "$DS"
 mkdir -p "$DS/docs"; printf 'my own usage notes\n' > "$DS/docs/usage.adoc"
 ds_before=$(g -C "$DS" status --porcelain --untracked-files=all)
 if mint "$DS" "$work/docsseed.log"; then fail 'a pre-mint file at a path the mint writes was minted over'; fi
-grep -q 'the mint writes that path itself' "$work/docsseed.log" && grep -q 'docs/usage.adoc' "$work/docsseed.log" \
-    || { tail -20 "$work/docsseed.log" >&2; fail 'the overwrite refusal did not name the file'; }
-[ "$(cat "$DS/docs/usage.adoc")" = 'my own usage notes' ] && [ "$(g -C "$DS" status --porcelain --untracked-files=all)" = "$ds_before" ] \
-    || fail 'the refused mint wrote to the tree'
+if grep -q 'the mint writes that path itself' "$work/docsseed.log" && grep -q 'docs/usage.adoc' "$work/docsseed.log"; then
+    :
+else
+    { tail -20 "$work/docsseed.log" >&2; fail 'the overwrite refusal did not name the file'; }
+fi
+if [ "$(cat "$DS/docs/usage.adoc")" = 'my own usage notes' ] && [ "$(g -C "$DS" status --porcelain --untracked-files=all)" = "$ds_before" ]; then
+    :
+else
+    fail 'the refused mint wrote to the tree'
+fi
 pass "(a-) a pre-mint file at a path the mint writes (the docs seed) is refused before writing"
 # The same for an edited template file the overlay replaces: julia-library's
 # overlay writes .machine_readable/descriptiles/provisioning_praxis.deed
@@ -283,10 +289,11 @@ printf '\n# my own tool pin\n' >> "$RM/mise.toml"
 printf '\nA README note of my own.\n' >> "$RM/README.adoc"
 rm_before=$(g -C "$RM" status --porcelain --untracked-files=all)
 if mint "$RM" "$work/roadmap.log"; then fail 'an edit to a file the mint regenerates was minted over'; fi
-grep -q 'the change would be discarded' "$work/roadmap.log" && grep -qx '         docs/status/ROADMAP.adoc' "$work/roadmap.log" \
-    && grep -qx '         mise.toml' "$work/roadmap.log" \
-    && ! grep -qx '         README.adoc' "$work/roadmap.log" && ! grep -qx '         CLAUDE.md' "$work/roadmap.log" \
-    || { tail -20 "$work/roadmap.log" >&2; fail 'the discarded edits were not refused by name (and only they)'; }
+if grep -q 'the change would be discarded' "$work/roadmap.log" && grep -qx '         docs/status/ROADMAP.adoc' "$work/roadmap.log" && grep -qx '         mise.toml' "$work/roadmap.log" && ! grep -qx '         README.adoc' "$work/roadmap.log" && ! grep -qx '         CLAUDE.md' "$work/roadmap.log"; then
+    :
+else
+    { tail -20 "$work/roadmap.log" >&2; fail 'the discarded edits were not refused by name (and only they)'; }
+fi
 [ "$(g -C "$RM" status --porcelain --untracked-files=all)" = "$rm_before" ] || fail 'the refused mint wrote to the tree'
 pass "(a-) an edit the mint would discard (a regenerated file) is refused by name before writing"
 # And a change gone from both results: an input the mint never copies (the
@@ -300,9 +307,11 @@ printf 'local\n' > "$LO/archetypes/premint-local.txt"
 printf '\nA usage note of my own.\n' >> "$LO/build/docs-seed/usage.adoc"
 lo_before=$(g -C "$LO" status --porcelain --untracked-files=all)
 if mint "$LO" "$work/lostinput.log"; then fail 'pre-mint changes the mint destroys were minted over'; fi
-grep -qx '         build/docs-seed/README.adoc' "$work/lostinput.log" && grep -qx '         archetypes/premint-local.txt' "$work/lostinput.log" \
-    && ! grep -qx '         build/docs-seed/usage.adoc' "$work/lostinput.log" \
-    || { tail -20 "$work/lostinput.log" >&2; fail 'the destroyed changes were not refused by name (and only they)'; }
+if grep -qx '         build/docs-seed/README.adoc' "$work/lostinput.log" && grep -qx '         archetypes/premint-local.txt' "$work/lostinput.log" && ! grep -qx '         build/docs-seed/usage.adoc' "$work/lostinput.log"; then
+    :
+else
+    { tail -20 "$work/lostinput.log" >&2; fail 'the destroyed changes were not refused by name (and only they)'; }
+fi
 [ "$(g -C "$LO" status --porcelain --untracked-files=all)" = "$lo_before" ] || fail 'the refused mint wrote to the tree'
 pass "(a-) a pre-mint change the mint would destroy without effect is refused by name before writing"
 # A pre-mint path holding byte 0x01 (the deed reader's record separator) or a
@@ -326,8 +335,11 @@ if mint "$GD" "$work/othergd.log"; then fail 'a mint ran with GIT_DIR naming ano
 MINT_ENV=()
 grep -q 'name a repository other than this work tree' "$work/othergd.log" \
     || { tail -20 "$work/othergd.log" >&2; fail 'a foreign GIT_DIR was not refused by name'; }
-[ "$(g -C "$GD" status --porcelain --untracked-files=all)" = "$gd_before" ] && [ "$(g -C "$T" rev-parse HEAD)" = "$gd_head" ] \
-    || fail 'the refused mint wrote to a tree'
+if [ "$(g -C "$GD" status --porcelain --untracked-files=all)" = "$gd_before" ] && [ "$(g -C "$T" rev-parse HEAD)" = "$gd_head" ]; then
+    :
+else
+    fail 'the refused mint wrote to a tree'
+fi
 pass "(a-) a git location naming another repository is refused before anything is written"
 
 # ── 5. The mint ─────────────────────────────────────────────────────────────
@@ -356,9 +368,14 @@ mint "$C" "$work/mint.log" || {
     fail 'just repo-init failed on a Use-this-template child'
 }
 MINT_ENV=()
-[ "$(g -C "$C" rev-parse HEAD)" = "$C_HEAD" ] && [ "$(g -C "$C" rev-list --count HEAD)" = "$C_COUNT" ] \
-    || { g -C "$C" log --oneline -3 >&2; fail 'the replay committed into the child through an inherited GIT_DIR'; }
+if [ "$(g -C "$C" rev-parse HEAD)" = "$C_HEAD" ] && [ "$(g -C "$C" rev-list --count HEAD)" = "$C_COUNT" ]; then
+    :
+else
+    { g -C "$C" log --oneline -3 >&2; fail 'the replay committed into the child through an inherited GIT_DIR'; }
+fi
 pass "the non-interactive mint completes on a Use-this-template child"
+cmp "$T/.mailmap" "$C/.mailmap" || fail "minting without an alternate email changed existing mappings"
+grep -Fqx "git clone https://github.com/example-owner/mint-check.git" "$C/docs/contributing.adoc" || fail "contributor guide does not clone the child slug"
 DEED="$C/mint-check_chora.deed"
 [ -f "$DEED" ] || fail 'the child deed was not renamed to mint-check_chora.deed'
 field() { bash "$C/scripts/deed-field.sh" "$DEED" "$@"; }
@@ -403,25 +420,58 @@ pass "(b) the four template-machinery tests are byte-identical and pass in the c
 # ── (c) nothing outside the repository's own files changed ──────────────────
 [ "$(cd "$C" && printf '%s\n' "$IGN_LIST" | xargs -d '\n' sha256sum)" = "$IGN_BEFORE" ] \
     || fail 'the mint changed git-ignored files'
-# The one ignored file the mint may CREATE is the arrival pack's declared
+# The ignored files the mint may CREATE are the arrival pack's declared
 # build artefact (.gitignore, arrival-pack/README.adoc), which `just claude-md`
-# writes on every run. Any other new ignored file is a write outside the repo.
+# writes on every run, and the CI-gate profile for the owner to submit to the suite
+# (build/ci-gate-profile/<owner>/<repo>.json, checked in (c2)). Any other new
+# ignored file is a write outside the repo.
 new_ignored=$(comm -13 <(printf '%s\n' "$IGN_LIST") <(ignored_list) \
-    | grep -vxF .machine_readable/arrival-pack/claude-md-data.json || true)
+    | grep -vxF -e .machine_readable/arrival-pack/claude-md-data.json -e build/ci-gate-profile/example-owner/mint-check.json || true)
 [ -z "$new_ignored" ] || { echo "$new_ignored" >&2; fail 'the mint created files outside the repository'; }
 if grep -q 'TEMPLATE INSTRUCTIONS' "$C/mint-probe.md"; then fail 'probe: the strip pass skipped a repository file'; fi
 if grep -qF "$TEMPLATE_REPO" "$C/mint-probe.md"; then fail 'probe: the self-name pass skipped a repository file'; fi
 if grep -qF "${LB}OWNER${RB}" "$C/mint-probe.md"; then fail 'probe: the substitution pass skipped a repository file'; fi
 # The probe stays: it was a repository file at mint, so the map lists it.
-pass "(c) ignored files are byte-identical, none created but the arrival-pack artefact; the same content in a repository file was rewritten"
+pass "(c) ignored files are byte-identical, none created but the arrival-pack artefact and the CI-gate profile; the same content in a repository file was rewritten"
+
+# ── (c2) the mint emits the CI-gate profile, untracked, and says how to submit it
+# Owner ruling 2026-12-01 ("Mint emits both"): the child's deed carries the
+# template's (ci-gate …) clause, and the mint writes the matching suite profile
+# to the gitignored build/ci-gate-profile/<owner>/<repo>.json and prints the
+# submission steps. The profile must be JCS, name the CHILD, and equal the clause.
+PROFILE="$C/build/ci-gate-profile/example-owner/mint-check.json"
+[ -f "$PROFILE" ] || fail 'the mint wrote no build/ci-gate-profile/example-owner/mint-check.json'
+g -C "$C" check-ignore -q build/ci-gate-profile/example-owner/mint-check.json || fail 'the emitted profile is not gitignored'
+[ -z "$(g -C "$C" ls-files build/ci-gate-profile)" ] || fail 'the emitted profile is tracked'
+[ "$(jq -r .repository "$PROFILE")" = example-owner/mint-check ] || fail "the profile names $(jq -r .repository "$PROFILE"), not the child"
+jq -cS . "$PROFILE" | cmp -s - "$PROFILE" || fail 'the emitted profile is not JCS'
+bash "$C/scripts/deed-field.sh" --has "$DEED" ci-gate || fail 'the child deed lost the (ci-gate …) clause'
+[ "$(jq '.checks | length' "$PROFILE")" = "$(grep -c '^    (check :job' "$C/mint-check_chora.deed")" ] \
+    || fail 'the profile and the deed clause hold a different number of checks'
+(cd "$C" && CI_GATE_REPOSITORY=example-owner/mint-check CI_GATE_PROFILE_FILE="$PROFILE" \
+    bash scripts/ci-gate-drift.sh check) > "$work/ci-gate-drift.log" 2>&1 \
+    || { cat "$work/ci-gate-drift.log" >&2; fail 'the drift check fails on the emitted profile of a fresh mint'; }
+grep -q 'bash scripts/validate-ci-gate-profile.sh profiles/ci-gate/example-owner/mint-check.json example-owner/mint-check' "$work/mint.log" \
+    || fail 'the mint did not print the submission steps'
+grep -q 'CI / gate FAILS CLOSED' "$work/mint.log" || fail 'the mint did not say that CI / gate fails closed until the profile is merged'
+# Negative control: the check must be able to fail on this child.
+awk '$0 == "  (ci-gate" { skip = 1 } skip { if ($0 ~ /\)\)$/) skip = 0; next } { print }' "$DEED" > "$work/child-noclause.deed"
+if (cd "$C" && CI_GATE_REPOSITORY=example-owner/mint-check CI_GATE_PROFILE_FILE="$PROFILE" CI_GATE_DEED="$work/child-noclause.deed" \
+        bash scripts/ci-gate-drift.sh check) >/dev/null 2>&1; then
+    fail 'control: the drift check passed on a deed with no (ci-gate …) clause'
+fi
+pass "(c2) the mint emitted a JCS profile for the child, gitignored and equal to the clause; steps printed; the drift check passes on it and fails with no clause"
 
 # ── (d) the drift gate replays the mint, and a fresh mint is green ──────────
 grep -q 'arm the drift gate' "$work/mint.log" || fail 'repo-init does not recommend arming the drift gate'
 grep -q 'scripts/check-template-conformance.sh' "$work/mint.log" || fail 'repo-init does not point at the conformance check'
 # The answers are recorded, verbatim (the description carries & and |).
 [ "$(field mint-answers description)" = "$DESC" ] || fail "(mint-answers :description) is '$(field mint-answers description)'"
-[ "$(field mint-answers repo)" = mint-check ] && [ -n "$(field mint-answers mint-date)" ] \
-    || fail '(mint-answers) lacks the repo or the mint date'
+if [ "$(field mint-answers repo)" = mint-check ] && [ -n "$(field mint-answers mint-date)" ]; then
+    :
+else
+    fail '(mint-answers) lacks the repo or the mint date'
+fi
 # Only values already written into the child are recorded (owner ruling).
 if grep -q "$UNRENDERED\|:project-type" "$DEED"; then fail '(mint-answers) recorded an answer that no file renders'; fi
 grep -q 'not recorded, written into no file here: project-type' "$work/mint.log" || fail 'the mint did not name the unrecorded answer'
@@ -431,11 +481,16 @@ grep -q 'not recorded, written into no file here: project-type' "$work/mint.log"
 grep -q '^      :added ("mint-probe.md")' "$DEED" || { grep -n ':added' "$DEED" >&2; fail 'the pre-mint addition was not declared added'; }
 bash "$C/scripts/deed-field.sh" --list "$DEED" variant/paths diverged | grep -qx SUPPORT.adoc \
     || { grep -n ':diverged' "$DEED" >&2; fail 'the pre-mint edit was not declared diverged'; }
-grep -q 'already differ from the template tree' "$work/mint.log" && grep -q '^        SUPPORT.adoc$' "$work/mint.log" \
-    || fail 'the mint did not name the pre-mint changes'
-bash "$C/scripts/deed-field.sh" --list "$DEED" variant/paths diverged | grep -qx docs/usage.adoc \
-    && grep -q 'A local usage note' "$C/docs/usage.adoc" \
-    || { grep -n ':diverged' "$DEED" >&2; fail 'a pre-mint edit to the docs seed was not declared where it lands'; }
+if grep -q 'already differ from the template tree' "$work/mint.log" && grep -q '^        SUPPORT.adoc$' "$work/mint.log"; then
+    :
+else
+    fail 'the mint did not name the pre-mint changes'
+fi
+if bash "$C/scripts/deed-field.sh" --list "$DEED" variant/paths diverged | grep -qx docs/usage.adoc && grep -q 'A local usage note' "$C/docs/usage.adoc"; then
+    :
+else
+    { grep -n ':diverged' "$DEED" >&2; fail 'a pre-mint edit to the docs seed was not declared where it lands'; }
+fi
 if grep -q 'notes.mine-local' "$DEED"; then fail 'a file only a global excludesFile ignores was declared'; fi
 mv "$C/notes.mine-local" "$work/notes.mine-local"   # this test's own git does not ignore it
 g -C "$C" add -A
@@ -612,8 +667,11 @@ GLC="$work/gitlinkchild"; cp -a "$C" "$GLC"
 sed -i -E "s/(:template-commit \")[0-9a-f]{40}\"/\1${GL_COMMIT}\"/" "$GLC/mint-check_chora.deed"
 grep -q ":template-commit \"$GL_COMMIT\"" "$GLC/mint-check_chora.deed" || fail 'fixture: the gitlink pin was not written'
 rc=0; (cd "$GLC" && RSR_MINT_TOOL_CACHE="$work/tools" bash scripts/check-mint-drift.sh "$T") > "$work/gldrift.log" 2>&1 || rc=$?
-[ "$rc" -eq 2 ] && grep -q 'carries a submodule' "$work/gldrift.log" && grep -q 'vendor/sub' "$work/gldrift.log" \
-    || { cat "$work/gldrift.log" >&2; fail "a template commit carrying a gitlink was not refused by name (exit $rc)"; }
+if [ "$rc" -eq 2 ] && grep -q 'carries a submodule' "$work/gldrift.log" && grep -q 'vendor/sub' "$work/gldrift.log"; then
+    :
+else
+    { cat "$work/gldrift.log" >&2; fail "a template commit carrying a gitlink was not refused by name (exit $rc)"; }
+fi
 pass "(d-) a template commit carrying a submodule is refused by name, not replayed inexactly"
 # …and the mint refuses such a tree itself, clean or not: its drift gate could
 # never pass (Codex review of #275).
@@ -626,8 +684,11 @@ g -C "$GLM" remote add origin git@github.com:example-owner/mint-check.git
 MINT_ENV=(RSR_TEMPLATE_COMMIT="$GL_COMMIT")
 if mint "$GLM" "$work/glmint.log"; then fail 'a tree carrying a gitlink was minted'; fi
 MINT_ENV=()
-grep -q 'carries a submodule' "$work/glmint.log" && grep -q 'vendor/sub' "$work/glmint.log" \
-    || { tail -20 "$work/glmint.log" >&2; fail 'the gitlink was not refused by name at mint'; }
+if grep -q 'carries a submodule' "$work/glmint.log" && grep -q 'vendor/sub' "$work/glmint.log"; then
+    :
+else
+    { tail -20 "$work/glmint.log" >&2; fail 'the gitlink was not refused by name at mint'; }
+fi
 [ -z "$(g -C "$GLM" status --porcelain)" ] || fail 'the refused mint wrote to the tree'
 pass "(a-) a tree carrying a submodule is refused at mint, clean or not"
 
@@ -650,8 +711,11 @@ g -C "$T" branch -q env-identity "$SL_COMMIT"
 SLC="$work/slugchild"
 rm -rf "$SLC"; mkdir -p "$SLC"
 materialize "$SL_COMMIT" "$SLC"
-[ -f "$SLC/SUPPORT.adoc" ] && ! g -C "$T" archive "$SL_COMMIT" | tar t | grep -qx SUPPORT.adoc \
-    || fail 'fixture: SUPPORT.adoc is not export-ignored in the second template commit'
+if [ -f "$SLC/SUPPORT.adoc" ] && ! g -C "$T" archive "$SL_COMMIT" | tar t | grep -qx SUPPORT.adoc; then
+    :
+else
+    fail 'fixture: SUPPORT.adoc is not export-ignored in the second template commit'
+fi
 # The same template tracks _build/forced.txt although _build/ is ignored, and
 # a symlink: "Use this template" copies both, so the replay must keep them
 # (Codex and CodeRabbit review of #277).
@@ -687,8 +751,11 @@ CR_TREE=$(cd "$T" && GIT_INDEX_FILE="$work/crlf.index" git read-tree "$T_TREE" \
     && GIT_INDEX_FILE="$work/crlf.index" git write-tree)
 CR_COMMIT=$(g -C "$T" commit-tree "$CR_TREE" -p "$T_COMMIT" -m "a template whose checkout does not read back")
 rc=0; bash "$T/scripts/replay-mint.sh" "$T" "$CR_COMMIT" "$work/crreplay" > "$work/crreplay.log" 2>&1 || rc=$?
-[ "$rc" -eq 1 ] && grep -q 'does not read back as its own tree' "$work/crreplay.log" \
-    || { cat "$work/crreplay.log" >&2; fail "a checkout that does not read back was replayed (exit $rc)"; }
+if [ "$rc" -eq 1 ] && grep -q 'does not read back as its own tree' "$work/crreplay.log"; then
+    :
+else
+    { cat "$work/crreplay.log" >&2; fail "a checkout that does not read back was replayed (exit $rc)"; }
+fi
 pass "(d-) a template commit whose checkout does not read back as its tree is refused, not replayed inexactly"
 
 # ── The repository map is regenerated last ──────────────────────────────────
@@ -715,9 +782,50 @@ if grep -qF 'map-staleness-control.txt' "$SM/docs/architecture/REPOSITORY-MAP.ad
 fi
 pass "the committed map is fresh (the index-mode control reproduces lintel's stale map)"
 
+# ── Mint-time invariants (any form that emits a repo must keep them) ────────
+# (consent-aware-inspector#1, #2; Scaffoldia's emitter carries the same two.)
+# 1. No stale generated file. The deed marks PLACEHOLDERS.adoc
+#    `:removed-at-mint #t`; the mint used to tell the user to `rm` it AFTER
+#    writing the map, so the first PR changed the map and estate-rules failed.
+#    The mint removes it itself and the map above is already fresh without it.
+[ ! -e "$C/.machine_readable/ai/PLACEHOLDERS.adoc" ] \
+    || fail 'the mint left a :removed-at-mint #t document in the child'
+if grep -qF 'PLACEHOLDERS.adoc' "$C/docs/architecture/REPOSITORY-MAP.adoc"; then
+    fail 'the minted map still lists the removed PLACEHOLDERS.adoc'
+fi
+if grep -q 'rm .machine_readable/ai/PLACEHOLDERS.adoc' "$work/mint.log"; then
+    fail 'the mint still tells the user to delete PLACEHOLDERS.adoc by hand'
+fi
+grep -q 'removed:.*PLACEHOLDERS.adoc' "$work/mint.log" || fail 'the mint did not say it removed PLACEHOLDERS.adoc'
+# Negative control: with the file back, the map regenerates differently, so the
+# freshness check above is not vacuous (this is the old, manual-rm state).
+mkdir -p "$C/.machine_readable/ai"
+g -C "$T" show "$T_COMMIT:.machine_readable/ai/PLACEHOLDERS.adoc" > "$C/.machine_readable/ai/PLACEHOLDERS.adoc"
+(cd "$C" && bash scripts/gen-repo-map.sh --worktree . >/dev/null)
+if g -C "$C" diff --quiet -- docs/architecture/REPOSITORY-MAP.adoc; then
+    fail 'control: restoring the removed page did not change the map; the staleness check is vacuous'
+fi
+rm "$C/.machine_readable/ai/PLACEHOLDERS.adoc"
+(cd "$C" && bash scripts/gen-repo-map.sh --worktree . >/dev/null)
+g -C "$C" diff --quiet -- docs/architecture/REPOSITORY-MAP.adoc \
+    || fail 'fixture: the map did not return to the committed state'
+pass "(f) the mint removes :removed-at-mint #t documents itself; the committed map is fresh without the manual rm"
+# 2. No rewrite of gate files. They are guarded (the gate tamper guard, folded into CI / gate,
+#    demands an owner-only label on any change), so a mint that rewrote one
+#    made every new repo's first PR need that label. Byte-identical to the template.
+for gf in .github/workflows/ci-gate.yml scripts/check-required-contexts.sh; do
+    [ -f "$T/$gf" ] || fail "fixture: the template has no $gf"
+    cmp -s "$T/$gf" "$C/$gf" || { diff "$T/$gf" "$C/$gf" | head -10 >&2; fail "the mint rewrote the gate file $gf"; }
+done
+pass "(g) gate files are byte-identical to the template's after a mint"
+
 (cd "$C" && env -u GITHUB_REPOSITORY bash scripts/check-no-placeholders.sh .) > "$work/ph.log" 2>&1 \
     || { cat "$work/ph.log" >&2; fail 'the minted child fails its own placeholder gate'; }
 pass "the minted child passes its own placeholder gate"
+
+(cd "$C" && bash scripts/check-internal-links.sh .) > "$work/links.log" 2>&1 \
+    || { cat "$work/links.log" >&2; fail 'the minted child has a broken document link'; }
+pass "links in the minted document registry resolve"
 
 # The mint removes build/docs-seed/; an exemption left for it is stale, and
 # the child's Hypatia exemption gate fails on it (seen minting

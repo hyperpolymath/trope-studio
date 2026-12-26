@@ -13,6 +13,8 @@
 
 name: Estate Rules
 on:
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
   pull_request:
@@ -22,7 +24,15 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  estate-rules:
+  # Split 2026-12-07 (owner ruling, hub): this one job ran about 23 minutes of a
+  # 30-minute limit, and on slow runners it was cancelled by that limit (main
+  # push run 47605681570 attempt 1, PR #534 run 47837993404), always while in a
+  # late step. The three end-to-end mint steps are 867 of those ~1385 seconds,
+  # so they run in their own job, in parallel. Every step below is unchanged
+  # (same name, same command); only where it runs moved. The job id
+  # `estate-rules` is kept, as a final job that needs both halves, because the
+  # CI gate and the required status contexts name `estate-rules`.
+  estate-rules-core:
     runs-on: ubuntu-24.04
     # Measured 2026-11-10 over the last 30 runs: passing jobs took 10m50s to
     # 14m54s, and 10 jobs were killed at the old 15-minute limit while still
@@ -65,6 +75,12 @@ jobs:
         run: bash tests/workflows/check_no_md_in_docs_test.sh
       - name: proof-status claims reader (positive and negative controls)
         run: bash tests/workflows/proof_claims_rows_test.sh
+      - name: Proof-record rows retired for modules the mint removed (positive and negative controls)
+        run: bash tests/workflows/retire_removed_proof_rows_test.sh
+      - name: Seam claims dropped by a mint that prunes the seam (every site matches; fail-closed)
+        run: bash tests/workflows/drop_pruned_seam_claims_test.sh
+      - name: Dangling eclexiaiser functions pruned, an emptied manifest removed (positive and negative controls)
+        run: bash tests/workflows/prune_eclexiaiser_sources_test.sh
       # The rule above checks the file EXTENSION only, so a Markdown body
       # renamed to .adoc passes it. This one checks the file actually parses.
       # asciidoctor's --failure-level defaults to FATAL, so a document emitting
@@ -103,12 +119,27 @@ jobs:
         run: bash tests/workflows/deed_template_sync_test.sh
       - name: OpenSSF compliance gate self-test (a2ml-only fails; deed passes; tokens fail)
         run: bash tests/workflows/openssf_compliance_test.sh
+      - name: Placeholder gate self-test (many real tokens must still fail, no SIGPIPE false negative)
+        run: bash tests/workflows/check_no_placeholders_test.sh
       - name: Canon lockstep decision controls (spine strict, instance lag passes)
         run: bash tests/workflows/canon_pin_check_test.sh
       - name: Canon lockstep adoption tool controls
         run: bash tests/workflows/adopt_canon_lockstep_test.sh
       - name: Coaptation families match the deed's descriptile clauses
         run: bash tests/workflows/coaptation_families_test.sh
+      # Bun is the estate's first-choice runtime; the governance test below
+      # parses the workflow and its lock with Bun.YAML, and the mint (scripts/
+      # ci-gate-drift.sh emit, run by every full mint below) runs deed_lint.js
+      # under it, so it is installed before the first mint. Pinned and verified,
+      # as the other tools here are.
+      - name: Install verified Bun 1.4.2
+        run: |
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip \
+            --output "$RUNNER_TEMP/bun.zip"
+          echo "36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
       - name: Install verified Nickel 1.18.0
         run: |
           mkdir -p "$RUNNER_TEMP/nickel-bin"
@@ -179,6 +210,12 @@ jobs:
       # File hygiene (YAML/TOML parse, merge markers, large files): the former
       # pre-commit hooks, now one script run here, by `just hygiene` and by
       # quality.yml. The self-test plants each defect and requires a refusal.
+      - name: Issue-form label checker controls
+        if: github.repository == 'hyperpolymath/trope-studio'
+        run: bash tests/workflows/issue_template_labels_test.sh
+      - name: Check issue forms against provisioned labels
+        if: github.repository == 'hyperpolymath/trope-studio'
+        run: bash scripts/check-issue-template-labels.sh .
       - name: File-hygiene gate self-test (planted defects must fail)
         run: bash tests/workflows/check_hygiene_test.sh
       - name: File hygiene (yaml, toml, merge markers, large files)
@@ -187,8 +224,12 @@ jobs:
         run: bash tests/workflows/rhodibot_canary_test.sh
       - name: Non-interactive mint resolves every prompt from the environment
         run: bash tests/workflows/non_interactive_mint_test.sh
-      - name: Mint refuses before writing when nickel or a KYAML yq is missing
+      - name: Mint refuses before writing when just, nickel or a KYAML yq is missing or too old
         run: bash tests/workflows/mint_tools_preflight_test.sh
+      - name: Mint removes :removed-at-mint documents before the map is regenerated
+        run: bash tests/workflows/deed_removed_at_mint_test.sh
+      - name: Mint rewrites no gate file (tamper guard stays quiet on a new repo)
+        run: bash tests/workflows/gate_files_mint_neutral_test.sh
       # repo-init recorded the CHILD's own HEAD as the template commit whenever
       # a repo was created with "Use this template" (metadatastician/lintel).
       - name: Template pin resolves by tree equality (controls)
@@ -230,26 +271,6 @@ jobs:
       # so a replay on a later day names it the same.
       - name: Legacy .well-known quarantine is named by the mint date
         run: bash tests/workflows/migrate_wellknown_date_test.sh
-      # The first CI job to run a FULL mint: a Use-this-template child, checked
-      # for provenance, untouched fixtures and ignored files, the map and the
-      # closing advice. A fresh mint of main aborted on 2026-10-20 and nothing
-      # here noticed. uuidgen is util-linux; installed only if the image lacks it.
-      - name: Use-this-template mint end to end
-        run: |
-          command -v uuidgen >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q uuid-runtime; }
-          bash tests/e2e/use_template_mint_test.sh
-      # A repo made from a MINTED repo: its parent's mint is replayed, the
-      # template is minted with the new answers, and the parent's own work is
-      # carried by a three-way merge (Codex review of #251; owner ruling).
-      - name: Chain mint (a minted repo minted again) end to end
-        run: bash tests/e2e/chain_mint_test.sh
-      # The update half of the mint (docs/proposals/template-upgrade.adoc): a repo
-      # minted from an old template commit is upgraded three ways. Conflicts keep
-      # their markers, licence files and the deed's identity stay byte-identical
-      # (with a mutation check that the test can fail), the default is a dry run.
-      # Needs the template's history between the old commit and this one.
-      - name: Template upgrade (old mint to new, three-way) end to end
-        run: bash tests/e2e/upgrade_test.sh
       - name: Template staleness survey and pin inference (counts known in advance)
         run: bash tests/workflows/survey_staleness_test.sh
       # An archetype overlay once shipped its own actions.lock, which replaced
@@ -278,22 +299,23 @@ jobs:
       # require governance.yml, and a retired gate's name must not stand in.
       - name: Validators require governance in place of the runtime gate
         run: bash tests/workflows/runtime_policy_fold_test.sh
-      # Bun is the estate's first-choice runtime; the governance test below
-      # parses the workflow and its lock with Bun.YAML. Pinned and verified,
-      # as the other tools here are.
-      - name: Install verified Bun 1.4.2
-        run: |
-          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
-            https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip \
-            --output "$RUNNER_TEMP/bun.zip"
-          echo "36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
-          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
       # The runtime gate stays retired, governance runs for pull requests to
       # any branch, and it calls the standards reusable at the commit its lock
       # records.
       - name: Governance replaces the runtime gate for every pull request
         run: bash tests/workflows/governance_policy_test.sh
+      # The standards owner is named once (.machine_readable/standards-repo.txt). Every workflow
+      # uses:/repository: and every URL that names standards must agree with it; the former owner is
+      # reported as moved and a forged one as forged (a call to the old owner starts no jobs).
+      - name: Every place naming the standards owner agrees with the one source
+        run: bash tests/workflows/standards_owner_test.sh
+      # The estate merge guard is a merge queue: every workflow that produces a check the CI gate
+      # requires must run for real on a merge_group commit (trigger present, no required job that skips
+      # there, no PR-only concurrency key or diff base). The check reads the deed's (ci-gate …) clause.
+      - name: Every gate-required workflow is merge-queue ready (merge_group)
+        run: bash scripts/check-merge-group-ready.sh .
+      - name: The merge-queue readiness check fails when it should (positive and negative controls)
+        run: bash tests/workflows/merge_group_ready_test.sh
       # The action-pinning gate is copied into every minted repository, so a hole
       # in it is a hole everywhere. Each hole it once had has a mutant that must
       # fail and a control that must pass; runs under the Bun installed above.
@@ -450,3 +472,144 @@ jobs:
       # hypatia-scan, main-estate-audit, rust-ci and secret-scanner.
       - name: Inline workflow gap fixes (behaviour + negative controls)
         run: bash tests/workflows/workflow_gap_fixes_test.sh
+      # Self-tests that existed with no step to run them (owner ruling 2026-12-08: an unwired test is
+      # not done). Each passed on main when it was wired; each is one fast bash script.
+      #
+      # check_eclexiaiser_manifest_test.sh runs every case under BOTH gawk and mawk (the manifest check
+      # reads the deed through scripts/deed-field.sh, which uses awk) and fails if either is missing.
+      # mawk is the runner's default awk; gawk is installed when absent and its major version is
+      # asserted, so a different awk cannot stand in for it. (An exact apt version is not pinned: the
+      # security pocket replaces it, and a pin that stops resolving would turn this step red for a
+      # reason that is not the test's.)
+      - name: Install gawk (the eclexiaiser manifest test runs under both awks)
+        run: |
+          set -euo pipefail
+          command -v mawk >/dev/null || { echo "mawk is expected as the runner's default awk" >&2; exit 1; }
+          command -v gawk >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q gawk; }
+          gawk --version | head -n 1 | grep -q '^GNU Awk 5\.'
+      - name: Eclexiaiser manifest check fails closed (gawk and mawk)
+        run: bash tests/workflows/check_eclexiaiser_manifest_test.sh
+      - name: TEST-NEEDS is an empty, child-owned stub at mint (static)
+        run: bash tests/workflows/test_needs_stub_test.sh
+      - name: TEST-NEEDS is minted, not carried verbatim
+        run: bash tests/workflows/test_needs_minted_test.sh
+      - name: Container engine selection
+        run: bash tests/workflows/container_engine_test.sh
+      - name: Dependabot auto-merge policy
+        run: bash tests/workflows/dependabot_automerge_test.sh
+      - name: Devcontainer
+        run: bash tests/workflows/devcontainer_test.sh
+      - name: Julia library archetype
+        run: bash tests/workflows/julia_library_test.sh
+      # Needs a yq that can write KYAML: the verified yq 4.53.3 installed above. Not observed passing
+      # outside CI (the yq in the sandbox it was written in is 4.44.3, which has no KYAML encoder, and the
+      # test then exits 1 saying so); this step is where it is first run against the pinned yq.
+      - name: KYAML formatter controls
+        run: bash tests/workflows/kyaml_format_test.sh
+      - name: README badge prose
+        run: bash tests/workflows/readme_badge_prose_test.sh
+      - name: Workflow validation (every workflow file)
+        run: bash tests/workflows/validate_workflows_test.sh .github/workflows
+      - name: Workflow evidence
+        run: bash tests/workflows/workflow_evidence_test.sh
+  # The three end-to-end mints: a Use-this-template child, a minted repo minted
+  # again, and the old-to-new template upgrade. They need the same tools as the
+  # steps above (installed here by the same commands, pinned and checksum-verified).
+  estate-rules-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install asciidoctor
+        run: sudo gem install asciidoctor -v 2.0.26 --no-document
+      - name: Install verified Bun 1.4.2
+        run: |
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip \
+            --output "$RUNNER_TEMP/bun.zip"
+          echo "36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
+      - name: Install verified Nickel 1.18.0
+        run: |
+          mkdir -p "$RUNNER_TEMP/nickel-bin"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            https://github.com/nickel-lang/nickel/releases/download/1.18.0/nickel-x86_64-linux \
+            --output "$RUNNER_TEMP/nickel-bin/nickel"
+          echo "9cba4dd65ae9915ec61f73033aafcff307a377665a83fd8f530df086763318cb  $RUNNER_TEMP/nickel-bin/nickel" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/nickel-bin/nickel"
+          echo "$RUNNER_TEMP/nickel-bin" >> "$GITHUB_PATH"
+      - name: Install verified just 1.43.0
+        run: |
+          mkdir -p "$RUNNER_TEMP/just-bin"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            https://github.com/casey/just/releases/download/1.43.0/just-1.43.0-x86_64-unknown-linux-musl.tar.gz \
+            --output "$RUNNER_TEMP/just.tgz"
+          echo "a1bc93654f31669fd964ea3011a5e5e9676b9b6f8adcd762606e5140632ea72d  $RUNNER_TEMP/just.tgz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/just.tgz" -C "$RUNNER_TEMP/just-bin" just
+          echo "$RUNNER_TEMP/just-bin" >> "$GITHUB_PATH"
+      - name: Install verified yq 4.53.3 and kyaml-format.sh (standards f0b3cd4)
+        run: |
+          mkdir -p "$RUNNER_TEMP/yq-bin"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            https://github.com/mikefarah/yq/releases/download/v4.53.3/yq_linux_amd64 \
+            --output "$RUNNER_TEMP/yq-bin/yq"
+          echo "fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4  $RUNNER_TEMP/yq-bin/yq" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/yq-bin/yq"
+          echo "$RUNNER_TEMP/yq-bin" >> "$GITHUB_PATH"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            https://raw.githubusercontent.com/metadatastician/standards/f0b3cd4c464d33e1584f8528c17bce104555e256/scripts/kyaml-format.sh \
+            --output "$RUNNER_TEMP/kyaml-format.sh"
+          echo "5fddd58fc8cbd2b68766ef5b4b5ba39f299da3f27252ae6cdcff0a641bbaef18  $RUNNER_TEMP/kyaml-format.sh" | sha256sum --check --strict
+      # The first CI job to run a FULL mint: a Use-this-template child, checked
+      # for provenance, untouched fixtures and ignored files, the map and the
+      # closing advice. A fresh mint of main aborted on 2026-10-20 and nothing
+      # here noticed. uuidgen is util-linux; installed only if the image lacks it.
+      - name: Use-this-template mint end to end
+        run: |
+          command -v uuidgen >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q uuid-runtime; }
+          bash tests/e2e/use_template_mint_test.sh
+      # A repo made from a MINTED repo: its parent's mint is replayed, the
+      # template is minted with the new answers, and the parent's own work is
+      # carried by a three-way merge (Codex review of #251; owner ruling).
+      - name: Chain mint (a minted repo minted again) end to end
+        run: bash tests/e2e/chain_mint_test.sh
+      # The update half of the mint (docs/proposals/template-upgrade.adoc): a repo
+      # minted from an old template commit is upgraded three ways. Conflicts keep
+      # their markers, licence files and the deed's identity stay byte-identical
+      # (with a mutation check that the test can fail), the default is a dry run.
+      # Needs the template's history between the old commit and this one.
+      - name: Template upgrade (old mint to new, three-way) end to end
+        run: bash tests/e2e/upgrade_test.sh
+      # `just repo-init docs` (owner ruling 2026-12-07, prune at mint): the seam and the sample ABI
+      # proofs are removed and declared, the proof records retire their rows, the machinery code that
+      # stays is a declared workspace wired to real checks (rustfmt, clippy, builds and behaviour
+      # checks of scripts/*.rs), and a plain mint is the control that nothing else is pruned.
+      # The Coaptation proof leg needs idris2, which proofs.yml installs in its own pinned image:
+      # here it reports NOT RUN, loudly, and the fail-closed control for its absence still runs.
+      - name: Docs archetype mint (prune at mint) end to end
+        run: bash tests/e2e/docs_mint_test.sh
+      - name: Pruned mints make no seam claim, per archetype (docs, rust-cli, julia-library; plain as control)
+        run: bash tests/e2e/pruned_seam_claims_test.sh
+  # The context the CI gate and the rulesets require. It passes only if BOTH
+  # halves passed, and it runs when either failed, so a failure is reported
+  # under this name as it was when this was one job. `!cancelled()`, not
+  # `always()`: a cancelled run stays cancelled.
+  estate-rules:
+    needs: [estate-rules-core, estate-rules-e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every Estate Rules job passed
+        env:
+          CORE: ${{ needs.estate-rules-core.result }}
+          E2E: ${{ needs.estate-rules-e2e.result }}
+        run: |
+          echo "estate-rules-core: $CORE"
+          echo "estate-rules-e2e:  $E2E"
+          [ "$CORE" = success ] && [ "$E2E" = success ] \
+            || { echo "::error::an Estate Rules job did not succeed (core=$CORE, e2e=$E2E)"; exit 1; }

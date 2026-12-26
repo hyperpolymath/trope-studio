@@ -10,7 +10,7 @@
 # Estate policy: no python, node/npm/yarn, make or nix here. JavaScript runs
 # Bun > Deno > pnpm from one package.json (LANGUAGE-POLICY §1.4).
 #
-# Hand-edited project tools belong below the table's end, never by replacing it:
+# Hand-edited project tools belong below the table's end, never by replacing it.
 # `scripts/check-mise-language.sh` fails when a tool matches no detected
 # language, and when a detected language's tool is missing.
 
