@@ -1168,6 +1168,7 @@
         "docs/architecture/REPOSITORY-MAP.adoc"
         "docs/status/PROOF-NEEDS.adoc"
         "docs/status/PROOF-STATUS.adoc"
+        "docs/status/READINESS.adoc"
         "docs/status/ROADMAP.adoc"
         "docs/status/TEST-NEEDS.adoc"
         "mise.lock"
