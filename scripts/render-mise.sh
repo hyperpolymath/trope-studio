@@ -51,11 +51,13 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 LANGS=""
+TARGET=""
 CHECK_ONLY=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --root)  ROOT="${2:-}"; shift 2 ;;
         --langs) LANGS="${2:-}"; shift 2 ;;
+        --target) TARGET="${2:-}"; shift 2 ;;
         --check) CHECK_ONLY=1; shift ;;
         -h|--help) sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "render-mise: unknown option: $1" >&2; exit 2 ;;
@@ -63,6 +65,7 @@ while [ $# -gt 0 ]; do
 done
 [ -d "$ROOT" ] || { echo "render-mise: not a directory: $ROOT" >&2; exit 2; }
 ROOT="$(cd "$ROOT" && pwd)"
+TARGET="$(cd "${TARGET:-$ROOT}" && pwd)"
 
 LIB="$ROOT/build/just/provision-lib.sh"
 [ -f "$LIB" ] || { echo "render-mise: $LIB is missing; the language table is not guessable" >&2; exit 2; }
@@ -75,7 +78,10 @@ LANGS="$(echo "$LANGS" | xargs)"
 # 'the toolchain for this repository (julia)' while installing the docs
 # toolchain, so a fixture that asked for julia got just/shellcheck/lychee.
 # shellcheck disable=SC2086
-TOOLS="$(lib mise-tools $LANGS | tr '\n' ' ' | xargs)"
+# words LIST: one word per line, blanks dropped (every consumer below is `sort | xargs`)
+words() { tr -s '[:space:]' '\n' <<<"$1" | sed '/^$/d'; }
+read -ra LANG_WORDS <<<"$LANGS"   # LANGS is one space-separated line (normalised above)
+TOOLS="$(lib mise-tools ${LANG_WORDS[@]+"${LANG_WORDS[@]}"} | tr '\n' ' ' | xargs)"
 if [ -z "$TOOLS" ]; then
     echo "render-mise: the engine returned no tools for languages '${LANGS}'" >&2
     exit 2
@@ -88,23 +94,51 @@ COPYRIGHT="$(grep '^# SPDX-FileCopyrightText:' "$ROOT/mise.toml" 2>/dev/null || 
 # The header names the refresh recipe only where the repository has it. A repo
 # minted before provision.just has no `toolchain-refresh`; pointing its readers
 # at a recipe that does not exist is a false statement.
-if grep -qsE '^toolchain-refresh:' "$ROOT/Justfile"; then
-    LOCK_NOTE='Specs are `latest`; mise.lock records the concrete version and
-# per-platform checksum of each. Refresh both with: just toolchain-refresh'
+if grep -qsE '^toolchain-refresh:' "$TARGET/Justfile"; then
+    LOCK_NOTE="Specs are \`latest\`; mise.lock records the concrete version and
+# per-platform checksum of each. Refresh both with: just toolchain-refresh"
 else
-    LOCK_NOTE='Specs are `latest`; `lockfile = true` makes mise write mise.lock (the
-# concrete version and checksum of each) on `mise install`; commit it to pin them.'
+    LOCK_NOTE="Specs are \`latest\`; \`lockfile = true\` makes mise write mise.lock (the
+# concrete version and checksum of each) on \`mise install\`; commit it to pin them."
 fi
 
 # The header says `just doctor` agrees with the table only where the repository's
 # doctor is the provisioning one. A repo minted before provision.just has a doctor
 # that never reads mise.toml; telling its readers otherwise is a false statement.
-if grep -qsE '^doctor:[[:space:]]*provision::doctor' "$ROOT/Justfile"; then
-    DOCTOR_NOTE='so this file and `just doctor` cannot
-# disagree.'
+if grep -qsE '^doctor:[[:space:]]*provision::doctor' "$TARGET/Justfile"; then
+    DOCTOR_NOTE="so this file and \`just doctor\` cannot
+# disagree."
 else
     DOCTOR_NOTE='so this file and the provisioning checks cannot
 # disagree.'
+fi
+
+# The header cites a script only where the target repository has it. A repo that
+# was not minted with the provisioning scripts (a Julia package, say) has no
+# scripts/ or build/just/ to run; naming them is a false statement, and it is
+# the one CodeRabbit flagged on the estate pilot PRs. Where a file is absent the
+# header names the template that owns it instead.
+if [ -f "$TARGET/scripts/render-mise.sh" ]; then
+    RENDER_REF="scripts/render-mise.sh"
+else
+    RENDER_REF="the RSR template's scripts/render-mise.sh"
+fi
+if [ -f "$TARGET/build/just/provision-lib.sh" ]; then
+    TABLE_REF="build/just/provision-lib.sh's"
+else
+    TABLE_REF="the RSR template's build/just/provision-lib.sh"
+fi
+if [ -f "$TARGET/scripts/check-mise-language.sh" ]; then
+    CHECK_NOTE="# \`scripts/check-mise-language.sh\` fails when a tool matches no detected
+# language, and when a detected language's tool is missing."
+else
+    CHECK_NOTE='# Nothing in this repository checks the table: re-render it from the RSR template
+# rather than editing it.'
+fi
+if [ -f "$TARGET/scripts/kyaml-format.sh" ]; then
+    YQ_NOTE="scripts/kyaml-format.sh (KYAML configs)"
+else
+    YQ_NOTE="KYAML configs"
 fi
 
 render() {
@@ -113,15 +147,14 @@ render() {
     cat <<EOF
 #
 # The toolchain for this repository (${LANGS}). Rendered at mint by
-# scripts/render-mise.sh from the languages the tree declares; the language→tool
-# table is build/just/provision-lib.sh's, ${DOCTOR_NOTE} ${LOCK_NOTE}
+# ${RENDER_REF} from the languages the tree declares; the language→tool
+# table is ${TABLE_REF}, ${DOCTOR_NOTE} ${LOCK_NOTE}
 # Canon: metadatastician/standards 3-practice/provisioning (TRUST-DEFAULTS §toolchain).
 # Estate policy: no python, node/npm/yarn, make or nix here. JavaScript runs
 # Bun > Deno > pnpm from one package.json (LANGUAGE-POLICY §1.4).
 #
-# Hand-edited project tools belong below the table's end, never by replacing it:
-# \`scripts/check-mise-language.sh\` fails when a tool matches no detected
-# language, and when a detected language's tool is missing.
+# Hand-edited project tools belong below the table's end, never by replacing it.
+${CHECK_NOTE}
 
 [settings]
 lockfile = true
@@ -132,7 +165,7 @@ EOF
         case "$t" in
             trivy)    echo "trivy = \"latest\"          # just deps-audit" ;;
             shellcheck) echo "shellcheck = \"latest\"     # the shell scripts" ;;
-            yq)       echo "yq = \"latest\"             # scripts/kyaml-format.sh (KYAML configs)" ;;
+            yq)       echo "yq = \"latest\"             # ${YQ_NOTE}" ;;
             just)     echo "just = \"latest\"" ;;
             *)        printf '%s = "latest"\n' "$t" ;;
         esac
@@ -168,7 +201,7 @@ if [ "$CHECK_ONLY" -eq 1 ]; then
             }' "$1"
     }
     HAVE="$(declare_tools "$ROOT/mise.toml" 2>/dev/null | sort -u | xargs)"
-    WANT="$(printf '%s\n' $TOOLS | sort -u | xargs)"
+    WANT="$(words "$TOOLS" | sort -u | xargs)"
     if [ "$HAVE" = "$WANT" ]; then
         echo "mise.toml declares exactly this tree's toolchain (${LANGS}) — ok"
         exit 0
@@ -195,8 +228,8 @@ fi
 printf '%s\n' "$NEW" > "$ROOT/mise.toml"
 echo "mise.toml rendered for: ${LANGS:-?}"
 echo "  tools: $(echo "$TOOLS" | xargs)"
-OLD_SORTED="$(printf '%s\n' $OLD_TOOLS | sort | xargs 2>/dev/null)"
-NEW_SORTED="$(printf '%s\n' $TOOLS | sort | xargs 2>/dev/null)"
+OLD_SORTED="$(words "$OLD_TOOLS" | sort | xargs 2>/dev/null)"
+NEW_SORTED="$(words "$TOOLS" | sort | xargs 2>/dev/null)"
 if [ -f "$ROOT/mise.lock" ] && [ "$OLD_SORTED" != "$NEW_SORTED" ]; then
     # Prune, do not delete. Each [[tools.X]] block in mise.lock is an independent,
     # checksummed pin, so the pins of tools that are STILL declared remain true
@@ -209,7 +242,7 @@ if [ -f "$ROOT/mise.lock" ] && [ "$OLD_SORTED" != "$NEW_SORTED" ]; then
     # "mise.lock does not pin: X") until `just toolchain-refresh` (needs mise and
     # the network; a mint is often offline) pins it. A visible gap, never silent.
     LOCK_TMP="$(mktemp)"
-    awk -v keep="$TOOLS" '
+    if awk -v keep="$TOOLS" '
         BEGIN { n = split(keep, a, " "); for (i = 1; i <= n; i++) k[a[i]] = 1; on = 1 }
         /^\[/ {
             h = $0
@@ -221,9 +254,11 @@ if [ -f "$ROOT/mise.lock" ] && [ "$OLD_SORTED" != "$NEW_SORTED" ]; then
             } else on = 1
         }
         on { print }
-    ' "$ROOT/mise.lock" > "$LOCK_TMP" && cat "$LOCK_TMP" > "$ROOT/mise.lock" || {
+    ' "$ROOT/mise.lock" > "$LOCK_TMP" && cat "$LOCK_TMP" > "$ROOT/mise.lock"; then
+        :
+    else
         echo "render-mise: could not prune mise.lock" >&2; rm -f "$LOCK_TMP"; exit 1
-    }
+    fi
     rm -f "$LOCK_TMP"
     echo "  mise.lock pruned to the tools this repository still declares; pins for"
     echo "  tools it no longer declares were dropped. Pin any newly declared tool with:"

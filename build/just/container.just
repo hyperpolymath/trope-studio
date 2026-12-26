@@ -21,10 +21,12 @@
 # ── Image name ─────────────────────────────────────────────────────────────
 # An image reference is lower case, and a repo name need not be: any Julia
 # package (CoprocessorRuntime.jl) gave the recipes below an invalid reference
-# while they tagged the image with the project name as written. The rule is
-# repo-init's default service name: lower case, with "." and "_" mapped to
-# "-" (CoprocessorRuntime.jl -> coprocessorruntime-jl).
-image := replace_regex(lowercase(project), '[._]', '-')
+# while they tagged the image with the project name as written. The rule
+# (lower case, "." and "_" to "-") is defined once, in scripts/image-name.sh,
+# which repo-init's default service name uses too. The path and the name are
+# passed as arguments, never spliced into the shell text. just evaluates this on
+# every run of a recipe, so a missing script fails loudly; there is no fallback.
+image := shell('bash "$1" "$2"', justfile_directory() / 'scripts/image-name.sh', project)
 
 # ── Engine detection (shared snippet) ──────────────────────────────────────
 # Resolves the OCI engine into $ENGINE. Sourced at the top of each recipe.
@@ -252,7 +254,12 @@ container-run *args:
     #!/usr/bin/env bash
     set -euo pipefail
     {{_engine}}
-    "$ENGINE" run --rm -it {{image}}:latest {{args}}
+    if [ -f "build/container/stapeln/ct-build.sh" ]; then
+        image_ref="$(bash build/container/stapeln/ct-build.sh --print-image)"
+        "$ENGINE" run --rm -it "$image_ref" {{args}}
+    else
+        "$ENGINE" run --rm -it {{image}}:latest {{args}}
+    fi
 
 # Container matrix: [build|run|push|shell|scan] x [registry] x [tag]
 container-matrix action="build" registry="ghcr.io/{{OWNER}}" tag="latest":

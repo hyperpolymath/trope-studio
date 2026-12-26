@@ -66,6 +66,14 @@ run_lane() {
   shift
   printf '==> [proven-suite] %s\n' "$label"
   "$@" || rc=$?
+  record_lane "$label" "$rc"
+}
+
+# record_lane LABEL RC — account for one finished lane (see run_lane). A lane
+# that is a shell function of this script is run directly, then recorded here,
+# so every call to it is visible to a static reader.
+record_lane() {
+  local label="$1" rc="$2"
   case "$rc" in
     0) printf '    PASS (0): %s\n' "$label"; passed_lanes=$((passed_lanes + 1)) ;;
     2)
@@ -107,21 +115,32 @@ fi
 
 mapfile -t PROOF_FILES < <(find src verification .machine_readable/coaptation -name '*.idr' -type f | LC_ALL=C sort)
 
-# Only claim "Actually-Proven" when the Idris2 typechecker discharges every
-# module in the corpus; static escape-hatch totality verification without the
+# Only claim "Actually-Proven" when check-proofs.sh passes and its MANIFEST gates
+# every module in the corpus. That script checks each module from its own source
+# root and asks for holes; a bare `idris2 --check <path>` from here did neither,
+# and rejected every shipped module on its name. Static escape-hatch totality verification without the
 # Idris2 kernel is recorded honestly as "Static-Checked" (never overclaiming).
 PROOF_PROVENANCE="Static-Checked"
 if command -v idris2 >/dev/null 2>&1; then
-  idris_ok=1
-  for pf in "${PROOF_FILES[@]}"; do
-    if ! idris2 --check "$pf" >/dev/null 2>&1; then
-      idris_ok=0
-      subject_failures=$((subject_failures + 1))
-      printf '    FAIL (1): idris2 --check %s\n' "$pf" >&2
-    fi
-  done
-  if [ "$idris_ok" -eq 1 ] && [ "${#PROOF_FILES[@]}" -gt 0 ]; then
+  failures_before=$((subject_failures + setup_failures))
+  if require_file scripts/check-proofs.sh; then
+    run_lane "Idris2 proofs compile, no holes" bash scripts/check-proofs.sh idris2
+  fi
+  if [[ "$((subject_failures + setup_failures))" -eq "$failures_before" && "${#PROOF_FILES[@]}" -gt 0 ]]; then
     PROOF_PROVENANCE="Actually-Proven"
+    gated='|'
+    if [[ -f verification/proofs/idris2/MANIFEST ]]; then
+      while IFS='|' read -r root rel status _; do
+        [[ "$status" == gated ]] && gated+="${root%/}/$rel|"
+      done < verification/proofs/idris2/MANIFEST
+    fi
+    for pf in "${PROOF_FILES[@]}"; do
+      case "$gated" in
+        *"|$pf|"*) ;;
+        *) PROOF_PROVENANCE="Static-Checked"
+           printf '    not gated in the MANIFEST, so the report stays Static-Checked: %s\n' "$pf" ;;
+      esac
+    done
   fi
 fi
 
@@ -226,7 +245,11 @@ if [ ! -d src/interface/ffi ]; then
   mark_not_applicable "Zig FFI ABI layout & memory-leak unit tests" \
     "not applicable: src/interface/ffi absent (pruned by archetype)"
 elif command -v zig >/dev/null 2>&1; then
-  run_lane "Zig FFI ABI layout & memory-leak unit tests" run_zig_ffi_tests
+  if bash scripts/interface-import-only.sh .; then
+    run_lane "Zig FFI package tests" bash -c 'cd src/interface/ffi && zig build test'
+  else
+    run_lane "Zig FFI ABI layout & memory-leak unit tests" run_zig_ffi_tests
+  fi
 elif [ "$REQUIRE_ZIG" -eq 1 ]; then
   printf '    INERT/SETUP (2): zig compiler required (--require-zig) but missing on PATH\n' >&2
   setup_failures=$((setup_failures + 1))
@@ -272,4 +295,4 @@ if [ "$na_lanes" -gt 0 ]; then
 else
   printf 'proven-suite: ALL LANES PASSED\n'
 fi
-exit 0
+(exit 0)

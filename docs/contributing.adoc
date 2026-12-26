@@ -23,8 +23,8 @@ One-shot setup:
 
 [source,bash]
 ----
-git clone git@github.com:hyperpolymath/Trope Studio.git
-cd Trope Studio
+git clone https://github.com/hyperpolymath/trope-studio.git
+cd trope-studio
 just setup       # installs deps, sets up hooks
 just test        # runs the full test suite
 ----

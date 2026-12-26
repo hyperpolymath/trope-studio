@@ -85,6 +85,10 @@ predecessors did.
 | yes
 | the proven umbrella gate reads its manifest (schema proven/manifest/v1) from the repo root only: categories, N/A reasons, bench targets
 
+| `.shellcheckrc`
+| yes
+| one declared shellcheck config for the whole repo (template root-allow entry)
+
 | `.uuid-v8-exempt`
 | optional
 | scripts/check-uuid-v8.sh reads this exact root path: the negative-control tests that hold #u5 on purpose (owner-approved 2026-11-14)
@@ -108,6 +112,10 @@ predecessors did.
 | `CONTRIBUTING.adoc`
 | optional
 | estate docs gate (standards scripts/check-docs-presence.sh) requires CONTRIBUTING at the ROOT; this is the copy it verifies
+
+| `EXPLAINME.adoc`
+| yes
+| engineering guide, published at the repository root (template root-allow entry)
 
 | `Justfile`
 | yes
