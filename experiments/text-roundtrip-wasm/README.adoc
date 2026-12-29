@@ -196,6 +196,43 @@ None of these changes a verdict; every check above was rerun after them.
   unreachable no-op in `fuzz.js` is removed, and `run-all.js` checks that each
   timed instance exports `check_json`.
 
+== Re-run from this repository (2026-12-28)
+
+The harness was run again from this directory (trope-studio `main` at
+`42a1834`), against a trope-checker worktree at `0dceab6`, with the shim built
+from its git pin. Tools: rustc 1.100.1 and Bun 1.4.5 (the original run used
+rustc 1.97.0 and Bun 1.4.4), binaryen `wasm-opt` 123 and ajv 8.17.1 installed
+outside both repositories. Nothing in this repository was changed to make it run.
+
+[cols="2,3",options="header"]
+|===
+| Command | Result
+| `./build-wasm.sh` | exit 0; 12 builds. The 4 `wasm-opt` builds were then made by hand with the flags under "How to run".
+| `bun run-all.js` | exit 0; `positive all ok: true` (15 of 15 fixtures); `negative all ok: true` (17 of 17 refused). All 12 WebAssembly builds and all 4 `wasm-opt` builds equal native on the 15 fixtures.
+| `bun fuzz.js 3000 <seed>`, seeds 1, 777, 20261202 | mock equals native on 3000 of 3000 each; 0 text round-trip failures. The counts equal `results/fuzz-seeded.txt` exactly.
+| `bun gen-edge.js && bun edge-cases.js` | exit 0; the output is byte-identical to `results/edge-cases.txt`.
+| `tests/conformance/run.sh` in trope-checker, with the Rust binary | all pass.
+|===
+
+`unknown-unknown` sizes, raw / gzip -9 bytes, against the original run
+(2026-12-02) in brackets:
+
+[cols="3,2,2",options="header"]
+|===
+| Build | Raw | Gzip
+| `o3` | 104,247 (103,221) | 35,843 (35,631)
+| `oz-lto` | 66,422 (65,640) | 26,410 (26,257)
+| `oz-lto` + `wasm-opt -Oz` | 58,249 (57,921) | 25,375 (25,211)
+|===
+
+All sizes are about 1% larger, plausibly from the newer rustc; this was not
+investigated. Median check time over 100 runs was about 18 to 27 µs for the
+small fixtures in the `o3` build, and 42 to 44 µs for `witness-permutation-a`
+and `-b`. The first fixture, `duck-preserve`, took 44 µs (about 30 µs in the
+original run). Compile and instantiate took 3.4 ms. The machine was a noisy
+shared VM with a different Bun version, so read the timings as indicative
+only; the verdicts are the result.
+
 == Grammar gaps and proposed fixes
 
 G1 to G4 are fixed in `engine.js`; the owner ruled on G5, G6 and G7 on
